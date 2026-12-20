@@ -1,0 +1,20 @@
+# Runtime cache, screenshots, Bilibili storyboards, temp recordings
+cache/
+scratch_*.txt
+*.log
+
+# Personal account progress & local environment config
+progress/*
+!progress/README.md
+scripts/calibration.json
+config.local.json
+.env
+*cookie*.txt
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

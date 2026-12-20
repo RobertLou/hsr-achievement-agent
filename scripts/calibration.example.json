@@ -1,0 +1,10 @@
+{
+  "turn_step_px": 45,
+  "calibrated_at": "YYYY-MM-DDTHH:MM:SS+08:00",
+  "notes": "Run scripts/calibrate.ps1 in-game to generate your local scripts/calibration.json",
+  "px_per_deg": 26.67,
+  "resolution": [
+    2560,
+    1440
+  ]
+}

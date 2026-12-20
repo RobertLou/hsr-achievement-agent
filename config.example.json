@@ -1,0 +1,10 @@
+{
+  "game_exe_path": "C:\\Program Files\\Star Rail\\Games\\StarRail.exe",
+  "external_tracker_dir": "",
+  "bili_cookie_file": "",
+  "resolution": [
+    2560,
+    1440
+  ],
+  "notes": "Copy this file to config.local.json (gitignored) and fill in your local paths."
+}
