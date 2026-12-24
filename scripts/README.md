@@ -4,7 +4,7 @@
 
 ---
 
-## 一、核心引擎脚本（`scripts/`，8 个）
+## 一、核心引擎脚本（`scripts/`，10 个）
 
 ### 1. `nav_ctrl.py`（首选：Python 零冷启动控键 + 启动器 + 防卡墙 + `F` 提示过滤）
 - **定位**：取代高频调用 `hsr_ctrl.ps1`（消除 ~1.5 秒 PowerShell C# 编译冷启动），复用 `tools/win_capture.py` 的 GDI 高速抓屏与 `ctypes` Win32 硬件扫描码键鼠，内置前台窗口锁与管理员权限校验。
@@ -14,7 +14,8 @@
   - **小地图光流卡墙自救**：移动中每 250 ms 检测小地图位移，卡墙自动「短退 → 交替侧移 → 恢复前进」（`--no-stuck-rescue` 可关闭）。
   - **`walk_until_text:<目标>[|exclude:<排除词>][,maxMs][,key]`**：命中 `F` 提示后短暂刹车并用 RapidOCR 识别文字；命中目标即停，命中排除词（如 `旁听`）自动继续。
   - **`turn_to:<角度>[,tol]`**：结合 `observe.py` 与本地 `calibration.json` 闭环转向目标罗盘角度（0=北, 90=东, 180=南, 270=西）。
-  - **高频复合动作**：支持 `click_at:` / `click_img:` / `drag:` / `scroll:<delta>,x,y` / `skill` / `skip` / `teleport_btn` / `open_achievements` 等。
+  - **`click_text:<关键词>[|region:x1,y1,x2,y2][|exclude:排除词][|pick:best|bottom|top|left|right|first|last][|optional]`**：用本机 RapidOCR 直接定位按钮文字中心并点击（支持 `/` 多候选回退与硬红线防护，杜绝看压缩图猜坐标点偏重试）。
+  - **高频复合动作**：支持 `click_at:` / `click_img:` / `click_text:` / `drag:` / `scroll:<delta>,x,y` / `skill` / `skip` / `teleport_btn` / `open_achievements` 等。
   - **`--observe` / `--save-observe`**：命令序列执行完一步附带 `observe.py` 同款 JSON（及可选 45–55 KB 紧凑拼图）。
 - **用法示例**：
   ```powershell
@@ -74,9 +75,30 @@
 ### 7. `hsr_ctrl.ps1`（兜底：PowerShell Win32 键鼠控制）
 - 内置 `SetProcessDPIAware()` 与前台窗口保护锁，作为纯 PowerShell 兜底方案保留。
 
+### 8. `sync_achievements.mjs`（个人成就同步 / 导入与难度分级匹配）
+- **依赖**：Node.js 20+（零 npm 包，原生 `fetch`）。
+- **功能**：通过米游社网页 Cookie 拉取全量成就（强制 `show_hide=true&need_all=true`）或导入第三方 JSON，自动扫描 `guides/<官方系列目录>/<成就ID>.md`，输出按难度分级（`L1-简单 → L4-特殊受限`）排序的 `progress/unfinished-matched.md`，并可在首次冷启动时用 `--init-status` 初始化空白 `progress/status.md`。
+- **用法**：
+  ```powershell
+  node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
+  node scripts/sync_achievements.mjs --from-json path\to\exported.json --init-status
+  node scripts/sync_achievements.mjs --scan-guides-only
+  ```
+
+### 9. `validate_guides.py`（攻略卡片规范校验与索引自动重建）
+- **定位**：零第三方依赖（仅用 Python 标准库），校验 `guides/<官方系列目录>/<成就ID>.md` 的 YAML frontmatter 必填字段、难度分级与自动化枚举、系列目录一致性、脚本路径存在性，以及零隐私/日期/完成态污染。
+- **用法**：
+  ```powershell
+  # 仅校验所有卡片及 index.json 一致性
+  python scripts/validate_guides.py
+
+  # 新增/修改卡片后一键校验并重建 guides/index.json 与 guides/README.md
+  python scripts/validate_guides.py --rebuild-index
+  ```
+
 ---
 
-## 二、通用基础与跨任务助手（`scripts/tools/`，8 个）
+## 二、通用基础与跨任务助手（`scripts/tools/`，9 个）
 
 | 脚本 | 用途 |
 | --- | --- |
@@ -86,16 +108,22 @@
 | `jump2d_step.py` | **2D 平台跳跃「Esc 冻结单步控制器」**：解冻→毫秒按键（支持 `down:d`/`up:d` 持续按住方向键同时连点 `space` 全速斜游 + `finally` 自动释放防卡键）→无遮挡抓帧叠网格→15ms 后重冻结，消除大模型思考延迟 |
 | `support_hunter.py` | 高速本地 RapidOCR 支援角色列表搜寻器（支持属性/命途筛选、刷新与拖拽陌生人区） |
 | `pick_cells.py` | 编队/角色选择界面逐格 OCR 角色名扫描器（遍历左侧 4×3 头像格并识别右下角角色名，防 VLM 认错头像） |
-| `su_room_runner.py` | 半自动模拟宇宙 3D 房间跑图器（黄金与机械 / 寰宇蝗灾 / 不可知域），遇 2D 策略界面自动暂停交回控制权 |
+| `su_room_runner.py` | **半自动模拟宇宙 3D 房间跑图器 v2**（黄金与机械 / 寰宇蝗灾 / 不可知域）：16Hz `[F]` 急刹防冲过 `觐见装置`、「小地图+3D 帧差」双校验防低纹理假卡墙（支持 `--no-stuck-rescue`）、自动点 `进入位面` 与纯对白推进、硬编码 0 体力跳过 `沉浸奖励`；遇 2D 策略界面自动暂停并输出紧凑 `su_stop.jpg` + `ui_summary`（宇宙碎片/倒计时/按钮精确坐标） |
 | `slowmo_recorder.py` | 高帧率 ROI 录制与慢动作逐帧回放器，用于分析高速反应类小游戏 |
+| `bird_pilot.py` | **3D 机巧鸟「50ms `F` 提示急刹」精密飞控**：封装水平/升降飞行（`climb`/`descend`/`fly_until_f`）+ 20Hz `F` 提示检测与可选 OCR 过滤，出现 `[F]` 50ms 内松键锁死悬停，专克 `4053417` / `4043402` / `4053517` 三连机巧鸟成就 |
 
 ---
 
-## 三、单成就与小游戏专项脚本（`scripts/tasks/`，16 个）
+## 三、单成就与小游戏专项脚本（`scripts/tasks/`，21 个）
 
 | 脚本 | 目标玩法 / 成就 |
 | --- | --- |
+| `hanu_wars_auto.py` | 40–60Hz 透视灭点 1D 闭环自动射击 + 折纸小鸟双模禁射盾 + OCR 结算自动重拍/推关脚本（纯视觉 `A`/`D`+左键+右键钟表时间，专克 `4043216 第几滴血？` 哈努战线 1–15 关完美通关） |
 | `aha_3clones_refresh.py` | 零 Token 原地 `F1` 锋芒崭露试用关循环刷图监测器（自动检测 `[F] 旁听` 触发即停，用于 `4055701 我与你与我周旋久` 等概率刷出彩蛋） |
+| `circus_cards.py` | 点星船魔术室 2D 猜牌台超困难模式自动左扫拉杆脚本（含 2D `[F]` 高度检测与弹窗判定，用于 `4045719 别眨眼，会错过奇迹`） |
+| `cw_reroll_hunt.py` | 货币战争 · 超频博弈 A0 本地 RapidOCR 状态机自动刷首领阵营脚本（零大模型开销，支持按卡位筛选 `金筹博弈资本` / `邪愿莲华主` / `绘师家族产业`，用于 `4073012` / `4075208` / `4075303`） |
+| `cw_boss_guard.py` | 货币战争 Boss 4fps 本地盯屏守卫（一阶段血量低于阈值或出现 `豪赌`/`幸福傀儡`/`怨火灼身` 时 200ms 内瞬时关自动战斗 + 可选切 1 倍速交还手操，杜绝超时） |
+| `credits_jump_pid.py` | 30fps 双墙无限跳全高帘幕扫荡脚本（在右侧开放走廊执行错位双墙全高往返扫荡 + 实时成就弹窗监测，专克 `4045703 全明星阵容解锁`） |
 | `blade_loop.py` / `blade_calyx_6ult.py` | `千冶·刃` 支援战斗成就（`4075302` / `4075305`）高速手动循环 |
 | `catcake_breed_auto.py` / `catcake_breed_bag.py` | 生命烘焙箱猫糕自动培育（`4052914 午夜的孩子` 垃圾糕，静态模板位于 `assets/templates/bag_tpl.png`） |
 | `credits_helper.py` | V4.7 演职员表小游戏雷达与自动清扫（`4045703 全明星阵容解锁`） |

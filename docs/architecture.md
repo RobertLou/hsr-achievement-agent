@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     L1["1. 数据与账本层 Data & Tracker (可选外部数据源)\nconfig.local.json -> external_tracker_dir\n全量成就对账 / 系列与版本归属 / 隐藏成就识别"]
-    L2["2. 公共攻略知识层 Guide Verification\nguides/*.md + scripts/bili-guide.mjs (3视频雪碧图交叉核对)\n输出: 无状态攻略卡片 (楼层/锚点/路线/选项/BV来源)"]
+    L2["2. 公共攻略知识层 Guide Verification\nguides/<系列目录>/<成就ID>.md + index.json + bili-guide.mjs + validate_guides.py\n输出: 无状态单成就卡片 (YAML难度分级/楼层/锚点/路线/选项/BV来源)"]
     L3["3. 低延迟感知与执行控制层 Control & Perception\nnav_ctrl.py + observe.py + loop_runner.py + tools/* + tasks/*\n纯JSON感知 / 光流防卡墙 / OCR刹车 / 2D冻结单步 / 前台窗口锁"]
     L4["4. 个人进度与交接层 Progress & Handover (gitignored)\nprogress/status.md + daily-plan.md + sessions/*.md\n记录个人进度 / 停点 / 证据 / 止损项"]
 
@@ -24,9 +24,9 @@ flowchart TD
 ### 2. 公共攻略知识层（`guides/`）
 - **职责**：将互联网碎片攻略沉淀为「Agent 可直接照跑」的无状态结构化卡片。
 - **核心约束**：
-  - 按**大地图 / 专题**分文件，方便按地图批量清图，减少跨星球传送耗时。
-  - 每条卡片通过 `node scripts/bili-guide.mjs "<成就名>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证。
-  - **纯公共、无状态**：不夹杂个人完成勾选项或账号隐私，个人完成态统一落在 `progress/`。
+  - 按**星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片（`guides/<系列ID>-<官方系列名>/<成就ID>.md`）**组织，并在 YAML frontmatter 中统一标注 4 级难度（`L1-简单`~`L4-特殊受限`）与自动化方式，便于按 ID 精准检索与社区多人零冲突共建。
+  - 每条卡片通过 `node scripts/bili-guide.mjs "<成就名>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证，并通过 `python scripts/validate_guides.py --rebuild-index` 自动校验规范与同步 `guides/index.json` / `guides/README.md`。
+  - **纯公共、无状态**：不夹杂个人完成勾选项、日期日志或账号隐私，个人完成态统一落在 `progress/`。
 
 ### 3. 低延迟感知与执行控制层（`scripts/` + `docs/control-manual.md`）
 - **核心引擎**：

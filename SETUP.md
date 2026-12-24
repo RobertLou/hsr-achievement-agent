@@ -56,7 +56,7 @@
     ```powershell
     node scripts/sync_achievements.mjs --from-json progress/achievements-raw.json
     ```
-- **自动产出**：脚本会将全量数据写入 `progress/achievements.json`，并自动交叉扫描 `guides/*.md`，生成 **`progress/unfinished-matched.md`**（直接列出「用户未完成 × 仓库已有 3 视频攻略」的即跑清单！）。
+- **自动产出**：脚本会将全量数据写入 `progress/achievements.json`，并自动扫描 `guides/<官方系列目录>/<成就ID>.md`，生成按难度分级（`L1-简单 → L4-特殊受限`）排序的 **`progress/unfinished-matched.md`**（直接列出「用户未完成 × 仓库已有 3 视频攻略」的即跑清单！）。
 
 ### 方式 B（已有第三方成就导出文件）
 - 如果用户已在用「椰羊 / 星穹工坊 / 崩铁成就追踪器」等工具，让用户提供导出的 JSON 文件路径，运行：

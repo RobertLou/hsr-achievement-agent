@@ -32,9 +32,9 @@
 3. **OCR 微状态机与 2D 冻结单步器（`scripts/loop_runner.py` + `scripts/tools/` + `scripts/tasks/`）**
    - `loop_runner.py` / `scripts/tools/template_fsm.py`：本地高速跑完长回合战斗、长对话与重复刷取循环。
    - `scripts/tools/jump2d_step.py`：**实时 2D 平台跳跃转回合制**——`Esc` 解冻 → 毫秒按键 → 无遮挡抓帧叠加坐标网格 → 15ms 后立刻 `Esc` 冻结重力与怪物，消除大模型思考延迟。
-   - 通用助手与专项任务：跨星/跨层一键传送引擎（`scripts/tools/teleport.py`）、支援列表高速猎手（`scripts/tools/support_hunter.py`）、编队逐格 OCR 扫描（`scripts/tools/pick_cells.py`）、模拟宇宙自动跑房（`scripts/tools/su_room_runner.py`）以及 `scripts/tasks/` 下的 16 个专项成就脚本。
-4. **公共攻略库与个人账本分离 + SRE 工程准则与自我反思进化闭环**
-   - `guides/` 为无状态公共攻略卡片（按地图/主题组织，附 B 站 BV 来源与实机避坑要点）。
+   - 通用助手与专项任务：跨星/跨层一键传送引擎（`scripts/tools/teleport.py`）、3D 机巧鸟飞控（`scripts/tools/bird_pilot.py`）、支援列表高速猎手（`scripts/tools/support_hunter.py`）、编队逐格 OCR 扫描（`scripts/tools/pick_cells.py`）、模拟宇宙自动跑房（`scripts/tools/su_room_runner.py`）以及 `scripts/tasks/` 下的 21 个专项成就脚本。
+4. **公共攻略库与个人账本分离 + 难度分级与实机验证 + SRE 工程准则与自我反思进化闭环**
+   - `guides/` 采用 **「星铁官方大类分文件夹 + 一成就一 Markdown 卡片 + 4 级难度标注（`L1-简单`~`L4-特殊受限`）+ 实机验证状态（`verified`）+ 自动化脚本直链」** 结构，完全无状态，附 `guides/index.json` 与 `scripts/validate_guides.py --rebuild-index` 自动校验与索引重建，方便 AI 按 ID 精准检索与社区零冲突共建。
    - `progress/` 存放个人账号进度、每日打卡、会话日志与复盘，默认 `.gitignore`，方便边清成就边随时同步代码。
    - `AGENTS.md` 与 `docs/sre-principles.md` 内置「2-Strike 硬熔断、可观测性诊断、自我反思与持续进化闭环」，自动沉淀新坑到 `docs/lessons-learned.md`、纠偏 `guides/`、登记新脚本到 `scripts/README.md`。
 
@@ -60,8 +60,14 @@ hsr-achievement-agent/
 │   ├── subagent-executor-spec.md  # 轻量执行子 Agent 分级预算与弹性收尾协议
 │   ├── sre-principles.md        # SRE 运行准则（消除重复劳作 / 2-Strike 熔断 / 可观测性 / 金丝雀回归）
 │   └── lessons-learned.md       # 实测踩坑与经验库
-├── guides/                      # 经 3 视频交叉核对的无状态公共攻略卡片库（16 份专题）
-│   └── README.md                # 区域与专题总索引
+├── guides/                      # 按官方成就大类分目录的无状态单成就卡片库（132 条卡片，含 L1–L4 难度分级）
+│   ├── README.md                # 官方大类总览与难度分布索引（自动生成）
+│   ├── index.json               # 机器可读全量成就卡片索引（自动生成）
+│   ├── 404-众秘探奇/             # <成就ID>.md 单卡片 + _overview.md 通用规划
+│   ├── 405-与你同行的回忆/
+│   ├── 407-战意奔涌/
+│   ├── 408-瞬息欢愉/
+│   └── 409-果壳中的宇宙/
 ├── scripts/                     # 感知、控键、B 站采集与专项自动化脚本
 │   ├── README.md                # 脚本清单与用法详解（100% 全量收录）
 │   ├── config_loader.py         # 本地配置读取器（优先环境变量 / config.local.json）
@@ -72,10 +78,11 @@ hsr-achievement-agent/
 │   ├── hsr_ctrl.ps1             # 兜底：PowerShell Win32 键鼠控制
 │   ├── calibrate.ps1            # 实机视角灵敏度一键标定
 │   ├── bili-guide.mjs           # B 站 3 视频关键帧拼图与热评轻量采集（自动读取本地 Cookie 配置）
-│   ├── sync_achievements.mjs    # 米游社全量成就拉取 / 第三方 JSON 导入 + guides/ 交叉匹配
+│   ├── sync_achievements.mjs    # 米游社全量成就拉取 / 第三方 JSON 导入 + guides/ 难度分级匹配
+│   ├── validate_guides.py       # 攻略卡片 YAML/目录/隐私规范校验与 index.json/README.md 自动重建
 │   ├── crop-storyboard.py       # 雪碧图去黑边采样拼图工具
-│   ├── tools/                   # 8 个底层与跨任务通用助手（传送/截屏/FSM模板/2D冻结/支援猎手/选人/跑房）
-│   └── tasks/                   # 16 个单成就/小游戏专项自动化脚本
+│   ├── tools/                   # 9 个底层与跨任务通用助手（传送/截屏/FSM模板/2D冻结/机巧鸟/支援猎手/选人/跑房）
+│   └── tasks/                   # 21 个单成就/小游戏专项自动化脚本
 ├── templates/                   # 空白复用模板（guide-card / session-log / status / daily-plan / retrospectives）
 ├── progress/                    # 个人进度与会话日志（默认 gitignore，仅提交 README.md）
 └── cache/                       # 运行期截图与 B 站缓存（默认 gitignore）

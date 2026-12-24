@@ -8,7 +8,7 @@
 3. 浏览 [scripts/README.md](../scripts/README.md)，确认该批次是否已有现成的通用助手（如 `scripts/tools/jump2d_step.py`、`support_hunter.py`、`pick_cells.py`、`su_room_runner.py`）或专项脚本（`scripts/tasks/`）。
 
 ## Step 2：B 站 3 视频交叉核对（Guide Verification）
-1. 检查 `guides/<区域>.md` 是否已有已验证攻略卡片；已有则直接复用，不重复查攻略。
+1. 检查 `guides/<系列目录>/<成就ID>.md`（或 [guides/index.json](../guides/index.json)）是否已有已验证攻略卡片；已有则直接复用，不重复查攻略。
 2. 对未建卡条目运行轻量采集脚本（2–5 秒完成，严禁派浏览器子代理手动刷视频）：
    ```powershell
    node scripts/bili-guide.mjs "<成就名>"
@@ -19,7 +19,7 @@
    - 精确传送锚点名称；
    - 锚点落地后的小地图罗盘方向与显眼地标；
    - 交互对象、必须选/不能选的对话分支与特殊前置条件。
-4. 将无状态公共攻略卡片写入 `guides/<区域>.md`（附 3 个 BV 来源，不写个人完成勾选）。
+4. 按 [templates/guide-card.md](../templates/guide-card.md) 将无状态单成就攻略卡片写入 `guides/<系列ID>-<官方系列名>/<成就ID>.md`（标注 `L1-简单`~`L4-特殊受限` 难度分级与 3 个 BV 来源，不写个人完成勾选），并运行 `python scripts/validate_guides.py --rebuild-index` 校验格式与同步索引。
 
 ## Step 3：执行前环境自检（Pre-flight Check）
 1. 若游戏未运行，先用 `python scripts/nav_ctrl.py launch` 拉起客户端并进入大世界。
@@ -37,6 +37,6 @@
 2. 更新本地 `progress/sessions/YYYY-MM-DD.md`、`progress/status.md`（及按需同步外部追踪器）。
 3. **触发自我反思闭环（详见 [AGENTS.md §6](../AGENTS.md)）**：
    - 新踩通用坑点 → 追加到 [docs/lessons-learned.md](lessons-learned.md)；
-   - 攻略路线/选项纠偏 → 回写到对应 `guides/*.md`（保持无状态）；
+   - 攻略实机转正与脚本回贴 → 成就实机通关验收后，将对应 `guides/<系列目录>/<成就ID>.md` 改为 `verified: true`、回写实机纠偏点并附上关联脚本路径与启动命令（`### 关联自动化脚本与用法`），随后运行 `python scripts/validate_guides.py --rebuild-index`；
    - 新增或升级脚本 → 同步登记到 [scripts/README.md](../scripts/README.md)；
    - 深度节奏与策略复盘 → 追加到本地 `progress/retrospectives.md`。

@@ -8,11 +8,11 @@
 1. 读取 [progress/status.md](progress/status.md) 了解当前成就总数、停点、**当前单点主目标与优先级排序**，严格按看板既定优先级推进（如优先非模拟宇宙或指定单点目标）。
 2. **每日计划按状态开关执行**：读取 [progress/daily-plan.md](progress/daily-plan.md)。当其顶部状态为**「启用」**时，每天首次开工优先逐项执行当日（按本地日历日）尚未打卡的 Daily 项目并回写「最后执行日期」；若顶部状态为**「暂缓」**，直接跳过并转入主目标队列，直至用户明确通知恢复。
 3. 读取 [docs/control-manual.md](docs/control-manual.md)、[docs/lessons-learned.md](docs/lessons-learned.md)、[docs/sre-principles.md](docs/sre-principles.md) 与 [scripts/README.md](scripts/README.md)，避免重复踩已知的输入/DPI/视野坑，遵守 2-Strike 硬熔断与可观测性准则，并优先复用现成的通用助手（如 `scripts/tools/` 下的 `teleport.py`、`jump2d_step.py`、`support_hunter.py`、`pick_cells.py`、`su_room_runner.py`），绝不重复造轮子。
-4. 核对目标成就在 `guides/` 下是否已有**已验证攻略卡片**；若已有，直接按卡片执行，不重复查攻略。
+4. 核对目标成就在 `guides/<系列目录>/<成就ID>.md`（或机器可读索引 [guides/index.json](guides/index.json)）中是否已有**已验证攻略卡片**；若已有，直接按卡片与标注的难度分级（`L1-简单` → `L4-特殊受限`）执行，不重复查攻略。
 
 ## 2. 攻略核对铁律（3 视频交叉验证）
 
-- **先核对、再跑图**：执行任何未建卡的成就前，必须对照 **3 个不同的 B 站攻略视频**，交叉确认以下 4 项完全无矛盾后，先写入 `guides/<区域>.md` 再进游戏：
+- **先核对、再跑图**：执行任何未建卡的成就前，必须对照 **3 个不同的 B 站攻略视频**，交叉确认以下 4 项完全无矛盾后，先按 [templates/guide-card.md](templates/guide-card.md) 写入单成就卡片 `guides/<系列ID>-<官方系列名>/<成就ID>.md`（必填 YAML frontmatter 含难度分级 `L1-简单`~`L4-特殊受限`），并运行 `python scripts/validate_guides.py --rebuild-index` 校验与同步索引后再进游戏：
   1. 精确大地图 + 楼层（如 `禁闭舱段 2层`）；
   2. 精确传送锚点名称（如 `药物制备间`）；
   3. 从锚点出发的小地图方向 + 显眼地标路线；
@@ -72,6 +72,6 @@ AI 助手不只是机械执行者，必须在运行中主动沉淀经验、升�
   3. **重复低效信号**：同类手工操作重复超过 3 轮、或某类小游戏/战斗显著消耗模型思考延迟时。
 - **固定反思 4 问与分级落盘去向**：
   1. **踩到了什么通用技术/机制坑？** → 立即提炼“现象 / 根因 / 解法”追加至公开的 [docs/lessons-learned.md](docs/lessons-learned.md)（不含个人 UID/昵称/绝对路径）。
-  2. **攻略卡片的路线、楼层、锚点或选项有偏差吗？** → 立即纠偏回写到对应 `guides/*.md`（严格保持无状态公共攻略，不写个人完成勾选或成就总数）。
+  2. **攻略卡片的验证状态、路线或脚本是否需要更新？** → 凡成就经实机弹窗验收通关后，强制回写对应 `guides/<系列目录>/<成就ID>.md`：将 YAML `verified` 更新为 `true`、顶部改为 `✅ 实机验证通关`，补充实机避坑点，并将用到的脚本路径与启动命令写入 YAML `scripts` 及文末 `### 关联自动化脚本与用法` 小节（严格保持无状态公共攻略，不写个人 UID/日期日志），随后运行 `python scripts/validate_guides.py --rebuild-index`。
   3. **能否沉淀或升级自动化工具？** → 通用跨任务能力放入 `scripts/tools/`，单成就专项脚本放入 `scripts/tasks/`，并在改动后**强制同步登记到 [scripts/README.md](scripts/README.md)**。
   4. **本轮节奏、步数预算或策略还能怎么优化？** → 将详细过程复盘与下轮改进项追加至本地忽略的 `progress/retrospectives.md`（首次使用可从 [templates/retrospectives.md](templates/retrospectives.md) 复制）。

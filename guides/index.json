@@ -1,0 +1,2275 @@
+[
+  {
+    "id": "4045708",
+    "title": "蛋糕不是个谎言",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [],
+    "bvids": [
+      "BV1RvWR6gEuQ",
+      "BV1AmyZzaEiL"
+    ],
+    "path": "404-众秘探奇/4045708.md"
+  },
+  {
+    "id": "4045712",
+    "title": "乐园变奏：青蛙王子",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/jump2d_step.py"
+    ],
+    "bvids": [
+      "BV1RvWR6gEuQ",
+      "BV1TKWX6pEeC",
+      "BV1nhsH6ZE6M"
+    ],
+    "path": "404-众秘探奇/4045712.md"
+  },
+  {
+    "id": "4045713",
+    "title": "乐园变奏：兔子洞",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/jump2d_step.py"
+    ],
+    "bvids": [
+      "BV1TKWX6pEeC",
+      "BV1cnWR6DEBA",
+      "BV1zQkez9ES7"
+    ],
+    "path": "404-众秘探奇/4045713.md"
+  },
+  {
+    "id": "4045714",
+    "title": "献给肮脏与美丽的合唱",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Yyk9zcEYx",
+      "BV1DukyzAEnH",
+      "BV1TDWR6cEaG",
+      "BV1EjWq68ETK"
+    ],
+    "path": "404-众秘探奇/4045714.md"
+  },
+  {
+    "id": "4045717",
+    "title": "乐园变奏：柳林风声",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1m5kyzfENm",
+      "BV1mDCvzTELZ",
+      "BV1Q4W26CEHQ"
+    ],
+    "path": "404-众秘探奇/4045717.md"
+  },
+  {
+    "id": "4043216",
+    "title": "第几滴血？",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/hanu_wars_auto.py"
+    ],
+    "bvids": [
+      "BV1Wi421Q7d3",
+      "BV16Z421x7QA",
+      "BV15mNi6yER5"
+    ],
+    "path": "404-众秘探奇/4043216.md"
+  },
+  {
+    "id": "4043402",
+    "title": "隐秘的角落",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/bird_pilot.py"
+    ],
+    "bvids": [
+      "BV151421t7MV",
+      "BV1kH4y1c7Ab",
+      "BV1Xdake7EtS"
+    ],
+    "path": "404-众秘探奇/4043402.md"
+  },
+  {
+    "id": "4045203",
+    "title": "塔上钢琴师",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/jump2d_step.py"
+    ],
+    "bvids": [
+      "BV1Wo5664EYZ",
+      "BV1oEoSBkE9C",
+      "BV1q99QB1Eof"
+    ],
+    "path": "404-众秘探奇/4045203.md"
+  },
+  {
+    "id": "4045212",
+    "title": "夺岛奇兵",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/jump2d_step.py"
+    ],
+    "bvids": [
+      "BV1PyoLBZEvv",
+      "BV1eeoYBtEei",
+      "BV1MU9UBpErv"
+    ],
+    "path": "404-众秘探奇/4045212.md"
+  },
+  {
+    "id": "4045701",
+    "title": "金色传说的崇高客体",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/rabbit_starship.py"
+    ],
+    "bvids": [
+      "BV15rWi6sEQW",
+      "BV1PKkszvEry",
+      "BV1TzCbzHEni"
+    ],
+    "path": "404-众秘探奇/4045701.md"
+  },
+  {
+    "id": "4045702",
+    "title": "幻想尘灵传",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [],
+    "bvids": [
+      "BV1ZBkvzHEqw",
+      "BV1nNyWzAEDk",
+      "BV1pVf3BJE6W"
+    ],
+    "path": "404-众秘探奇/4045702.md"
+  },
+  {
+    "id": "4045703",
+    "title": "全明星阵容解锁",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/credits_jump_pid.py",
+      "scripts/tasks/credits_helper.py"
+    ],
+    "bvids": [
+      "BV12RW16iESW",
+      "BV1JxW16xESo",
+      "BV17F1Wz8Eod"
+    ],
+    "path": "404-众秘探奇/4045703.md"
+  },
+  {
+    "id": "4045719",
+    "title": "别眨眼，会错过奇迹",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/circus_cards.py",
+      "scripts/tools/slowmo_recorder.py"
+    ],
+    "bvids": [
+      "BV1sYW96XEip",
+      "BV1kuCkzEEj6"
+    ],
+    "path": "404-众秘探奇/4045719.md"
+  },
+  {
+    "id": "4052911",
+    "title": "成岭成峰",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1ZN4y1z7nV",
+      "BV1yK411a7rR",
+      "BV1TN4y1p7tC",
+      "BV1Bj411n7HZ"
+    ],
+    "path": "405-与你同行的回忆/4052911.md"
+  },
+  {
+    "id": "4052912",
+    "title": "不在服务区",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1rN4y1q7aY",
+      "BV1g1MzzeEmm",
+      "BV1Bj411n7HZ"
+    ],
+    "path": "405-与你同行的回忆/4052912.md"
+  },
+  {
+    "id": "4053010",
+    "title": "如脆筒般脆弱",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV14U421d7hz",
+      "BV1Tz421d7RS",
+      "BV12q421A7aC"
+    ],
+    "path": "405-与你同行的回忆/4053010.md"
+  },
+  {
+    "id": "4053017",
+    "title": "我的爱车",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1K7421N7eE",
+      "BV1fK42147cL",
+      "BV1Pv42127Xh"
+    ],
+    "path": "405-与你同行的回忆/4053017.md",
+    "related": [
+      "4053018"
+    ]
+  },
+  {
+    "id": "4053018",
+    "title": "回本的路",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1K7421N7eE",
+      "BV1fK42147cL",
+      "BV1Pv42127Xh"
+    ],
+    "path": "405-与你同行的回忆/4053018.md",
+    "related": [
+      "4053017"
+    ]
+  },
+  {
+    "id": "4053050",
+    "title": "现实太重，梦想太轻",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1PB42167vP",
+      "BV1gC411h7Sj",
+      "BV1gi42197bx"
+    ],
+    "path": "405-与你同行的回忆/4053050.md"
+  },
+  {
+    "id": "4053201",
+    "title": "把历史装进瓶子",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Dw3GzfExJ",
+      "BV1V4421U7fb",
+      "BV1Pr42177AB"
+    ],
+    "path": "405-与你同行的回忆/4053201.md"
+  },
+  {
+    "id": "4053204",
+    "title": "只是一道行走的影子",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Lm421u7CE",
+      "BV1Hr421J7vq",
+      "BV16vs7eMEqm"
+    ],
+    "path": "405-与你同行的回忆/4053204.md"
+  },
+  {
+    "id": "4053219",
+    "title": "前有绝景，所以悲伤",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1vr42177w5",
+      "BV1z1421y7TL",
+      "BV1di421Q7cr"
+    ],
+    "path": "405-与你同行的回忆/4053219.md"
+  },
+  {
+    "id": "4053229",
+    "title": "箱梯游戏",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1q1421z7Ye",
+      "BV1Q1421B7jU",
+      "BV1K831zSE1m"
+    ],
+    "path": "405-与你同行的回忆/4053229.md"
+  },
+  {
+    "id": "4053412",
+    "title": "仙舟导游",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV19E421c7ZK",
+      "BV1rYv4eZERa",
+      "BV1Zcv4eSEwR"
+    ],
+    "path": "405-与你同行的回忆/4053412.md"
+  },
+  {
+    "id": "4053415",
+    "title": "影卫信条",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1FZ421K79Z",
+      "BV1iRU6YMEYb",
+      "BV1PCvWesEBB"
+    ],
+    "path": "405-与你同行的回忆/4053415.md"
+  },
+  {
+    "id": "4053418",
+    "title": "不存在的记忆",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Kx4y147SQ",
+      "BV12SDbYfEVq",
+      "BV1Zrv4epE8G"
+    ],
+    "path": "405-与你同行的回忆/4053418.md"
+  },
+  {
+    "id": "4053506",
+    "title": "骑士亦可败于徒手",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053506.md",
+    "related": [
+      "4053507"
+    ]
+  },
+  {
+    "id": "4053507",
+    "title": "Lineal Champion",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053507.md",
+    "related": [
+      "4053506"
+    ]
+  },
+  {
+    "id": "4053515",
+    "title": "潜龙谍影",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1kK4BeqEyp",
+      "BV12F4beSEaf",
+      "BV1m24HeNEgx"
+    ],
+    "path": "405-与你同行的回忆/4053515.md"
+  },
+  {
+    "id": "4053516",
+    "title": "只是一介路过的武术教练",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053516.md"
+  },
+  {
+    "id": "4053520",
+    "title": "余料建造",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1U74EetE3V",
+      "BV1N44reDEnX",
+      "BV1RC4zecEC3"
+    ],
+    "path": "405-与你同行的回忆/4053520.md"
+  },
+  {
+    "id": "4053602",
+    "title": "欢迎来到学术自由主义教室",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053602.md"
+  },
+  {
+    "id": "4053605",
+    "title": "好大的气球",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV15DyRYYECL",
+      "BV1hJyoYaE3U",
+      "BV1KvSqYEE1w"
+    ],
+    "path": "405-与你同行的回忆/4053605.md"
+  },
+  {
+    "id": "4053607",
+    "title": "折纸浩室",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053607.md"
+  },
+  {
+    "id": "4053610",
+    "title": "笔自己画画！",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053610.md"
+  },
+  {
+    "id": "4053616",
+    "title": "火焰杯",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Kj1FYwE8g",
+      "BV1t11TYsEzm",
+      "BV1kYUPY2EZn"
+    ],
+    "path": "405-与你同行的回忆/4053616.md"
+  },
+  {
+    "id": "4053617",
+    "title": "妄想学生社团",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053617.md"
+  },
+  {
+    "id": "4053703",
+    "title": "沐浴之王",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1oCz9YDEki",
+      "BV19w62YbEJf",
+      "BV1MYr7YzEVw"
+    ],
+    "path": "405-与你同行的回忆/4053703.md"
+  },
+  {
+    "id": "4053704",
+    "title": "蓦然回首",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1F89QYXETa",
+      "BV1ey65Y6Evk",
+      "BV1SVrpYoE1V"
+    ],
+    "path": "405-与你同行的回忆/4053704.md"
+  },
+  {
+    "id": "4055208",
+    "title": "所以爱会消失对吗",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV16hoxBjEgX",
+      "BV1qqZFBgEAu",
+      "BV19ioGBvEPS"
+    ],
+    "path": "405-与你同行的回忆/4055208.md"
+  },
+  {
+    "id": "4055214",
+    "title": "开拓车友会",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1SZotBiET4",
+      "BV1EiRsBTExM"
+    ],
+    "path": "405-与你同行的回忆/4055214.md"
+  },
+  {
+    "id": "4055306",
+    "title": "银杏树之恋",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1QrVo6mExz",
+      "BV1YiEc6GEmh",
+      "BV1Eo7R6eERz"
+    ],
+    "path": "405-与你同行的回忆/4055306.md"
+  },
+  {
+    "id": "4055417",
+    "title": "不忠之人曰可杀",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1Jygq6PEzp",
+      "BV1TRuR64EKP",
+      "BV1fG346TERK"
+    ],
+    "path": "405-与你同行的回忆/4055417.md"
+  },
+  {
+    "id": "4055703",
+    "title": "自然选择",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV14PCyzhEbC",
+      "BV14oW16NE5S",
+      "BV17nsV6YEX6"
+    ],
+    "path": "405-与你同行的回忆/4055703.md"
+  },
+  {
+    "id": "4055705",
+    "title": "契诃夫之枪",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV13XWL6xEEy",
+      "BV1JiWL6TEgo",
+      "BV1hhsF6EEWP"
+    ],
+    "path": "405-与你同行的回忆/4055705.md"
+  },
+  {
+    "id": "4055706",
+    "title": "慈自多败己",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV12cWU6gEek",
+      "BV1AQsm6gExd",
+      "BV1P4sH6aEGm"
+    ],
+    "path": "405-与你同行的回忆/4055706.md"
+  },
+  {
+    "id": "4052620",
+    "title": "道可道，无间道",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1yp4y1N7Yk",
+      "BV1Y94y1479t",
+      "BV1XK41147fA"
+    ],
+    "path": "405-与你同行的回忆/4052620.md"
+  },
+  {
+    "id": "4053008",
+    "title": "虚构动物学家",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1yF4m1T7KF",
+      "BV1Et421V7vz",
+      "BV113tTedEM1"
+    ],
+    "path": "405-与你同行的回忆/4053008.md"
+  },
+  {
+    "id": "4053031",
+    "title": "梦的解析",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1nU421o77D",
+      "BV1cS421K7Bs",
+      "BV1aJ4m1h7LM"
+    ],
+    "path": "405-与你同行的回忆/4053031.md"
+  },
+  {
+    "id": "4053032",
+    "title": "四海牌友",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1tB421r7jp",
+      "BV14FHre6EUT",
+      "BV1HW421A7aR"
+    ],
+    "path": "405-与你同行的回忆/4053032.md"
+  },
+  {
+    "id": "4053035",
+    "title": "跳进兔子洞",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1YGBKYCEos",
+      "BV1jJ2nYCE4m",
+      "BV1gZ421m7Ua"
+    ],
+    "path": "405-与你同行的回忆/4053035.md"
+  },
+  {
+    "id": "4053038",
+    "title": "重力泉",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1oB421B7AA",
+      "BV1Tm411R7jF",
+      "BV1fA4m1V7z3"
+    ],
+    "path": "405-与你同行的回忆/4053038.md"
+  },
+  {
+    "id": "4053045",
+    "title": "全民公敌",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1Gv42127tn",
+      "BV113qWYVEmQ",
+      "BV186421F7n7"
+    ],
+    "path": "405-与你同行的回忆/4053045.md"
+  },
+  {
+    "id": "4053202",
+    "title": "糖浆药水的故事",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "hybrid",
+    "scripts": [],
+    "bvids": [
+      "BV1V4421U7fb",
+      "BV1nM4m1o7NH",
+      "BV1ui421C7SA"
+    ],
+    "path": "405-与你同行的回忆/4053202.md"
+  },
+  {
+    "id": "4053413",
+    "title": "人有五名，逃犯有三",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1f142147K2",
+      "BV1Tm42137N4",
+      "BV1w9B1BtEWh"
+    ],
+    "path": "405-与你同行的回忆/4053413.md"
+  },
+  {
+    "id": "4053513",
+    "title": "一根藤上七朵花",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053513.md"
+  },
+  {
+    "id": "4055221",
+    "title": "你的骰子很想来我家",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/dice_swap_auto.py"
+    ],
+    "bvids": [
+      "BV1La9UBPECP",
+      "BV1mER4B4E5D",
+      "BV13C9xBtE3S",
+      "BV1yd9xBEEZ9"
+    ],
+    "path": "405-与你同行的回忆/4055221.md",
+    "related": [
+      "4055223"
+    ]
+  },
+  {
+    "id": "4055223",
+    "title": "伤害超大杯",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [],
+    "bvids": [
+      "BV1La9UBPECP",
+      "BV1mER4B4E5D",
+      "BV13C9xBtE3S",
+      "BV1yd9xBEEZ9"
+    ],
+    "path": "405-与你同行的回忆/4055223.md",
+    "related": [
+      "4055221"
+    ]
+  },
+  {
+    "id": "4055312",
+    "title": "全机型制霸",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/pixel_plane_auto.py",
+      "scripts/tasks/pixel_plane_helper.py"
+    ],
+    "bvids": [
+      "BV1xw7C6kEvr",
+      "BV1y17C6GEmD",
+      "BV1oFEN6pENS"
+    ],
+    "path": "405-与你同行的回忆/4055312.md"
+  },
+  {
+    "id": "4055701",
+    "title": "我与你与我周旋久",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/aha_3clones_refresh.py"
+    ],
+    "bvids": [
+      "BV1DhWU6UEef",
+      "BV1C4sH6hEsR",
+      "BV1ko1szgEY8"
+    ],
+    "path": "405-与你同行的回忆/4055701.md"
+  },
+  {
+    "id": "4055702",
+    "title": "幽灵定格",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/jump2d_step.py"
+    ],
+    "bvids": [
+      "BV16oWD6zERS",
+      "BV12LypziEEu",
+      "BV1THCuzwE6b"
+    ],
+    "path": "405-与你同行的回忆/4055702.md"
+  },
+  {
+    "id": "4055713",
+    "title": "落跑甜心",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [],
+    "bvids": [
+      "BV1FDWv6bE8R",
+      "BV1KvW26uEY4",
+      "BV1Trk1zcEJX"
+    ],
+    "path": "405-与你同行的回忆/4055713.md"
+  },
+  {
+    "id": "4053208",
+    "title": "哈努工会的诞生",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "manual",
+    "scripts": [],
+    "bvids": [
+      "BV1ZM4m127AJ",
+      "BV1Et421g7MM",
+      "BV1o1421B72i"
+    ],
+    "path": "405-与你同行的回忆/4053208.md"
+  },
+  {
+    "id": "4053417",
+    "title": "囚室巡访",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/bird_pilot.py"
+    ],
+    "bvids": [
+      "BV1kH4y1c7Ab",
+      "BV1zW42197Po",
+      "BV12jveeXE3v"
+    ],
+    "path": "405-与你同行的回忆/4053417.md"
+  },
+  {
+    "id": "4053517",
+    "title": "行于黑暗，侍奉光明",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/bird_pilot.py"
+    ],
+    "bvids": [
+      "BV1A24BegExq",
+      "BV1Q24qenEvv",
+      "BV1Rc4zefEXK"
+    ],
+    "path": "405-与你同行的回忆/4053517.md"
+  },
+  {
+    "id": "4055408",
+    "title": "征服无限",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "manual",
+    "scripts": [],
+    "bvids": [
+      "BV1fpNZ63E9s",
+      "BV1QyKV63ECn",
+      "BV12i3w61EvP",
+      "BV17uNB6JE6J"
+    ],
+    "path": "405-与你同行的回忆/4055408.md",
+    "related": [
+      "4055409",
+      "4055410"
+    ]
+  },
+  {
+    "id": "4055409",
+    "title": "黑墙彼岸",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "manual",
+    "scripts": [],
+    "bvids": [
+      "BV1fpNZ63E9s",
+      "BV1QyKV63ECn",
+      "BV17uNB6JE6J"
+    ],
+    "path": "405-与你同行的回忆/4055409.md",
+    "related": [
+      "4055408",
+      "4055410"
+    ]
+  },
+  {
+    "id": "4055410",
+    "title": "程序大师",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "hybrid",
+    "scripts": [],
+    "bvids": [
+      "BV1fpNZ63E9s",
+      "BV1RJuH63EVe",
+      "BV17uNB6JE6J",
+      "BV1QyKV63ECn"
+    ],
+    "path": "405-与你同行的回忆/4055410.md",
+    "related": [
+      "4055409",
+      "4055408"
+    ]
+  },
+  {
+    "id": "4052909",
+    "title": "绿手指",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1xc411k72g",
+      "BV16t4y1Z7E4",
+      "BV1Y64y1w7ZT"
+    ],
+    "path": "405-与你同行的回忆/4052909.md"
+  },
+  {
+    "id": "4052914",
+    "title": "午夜的孩子",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/catcake_breed_auto.py",
+      "scripts/tasks/catcake_breed_bag.py"
+    ],
+    "bvids": [
+      "BV1ht4y1f7e8",
+      "BV1Jw41177h8",
+      "BV1t94y1c7N1"
+    ],
+    "path": "405-与你同行的回忆/4052914.md"
+  },
+  {
+    "id": "4053225",
+    "title": "高成本影片",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/dream_dice6_auto.py"
+    ],
+    "bvids": [],
+    "path": "405-与你同行的回忆/4053225.md"
+  },
+  {
+    "id": "4055215",
+    "title": "喵喵咪咪「开拓」令使",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1XKGa6rEti",
+      "BV1qn9hBmEuV",
+      "BV1ijomBKEwp"
+    ],
+    "path": "405-与你同行的回忆/4055215.md"
+  },
+  {
+    "id": "4055216",
+    "title": "派对猎手",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1SZotBiET4",
+      "BV1p4RsBVEyJ",
+      "BV1eXGm6xEpn"
+    ],
+    "path": "405-与你同行的回忆/4055216.md",
+    "related": [
+      "4055218"
+    ]
+  },
+  {
+    "id": "4055217",
+    "title": "最后的晚餐",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1gmovB4Eri",
+      "BV1JgjW6rEnh",
+      "BV1zwLw6CEX6"
+    ],
+    "path": "405-与你同行的回忆/4055217.md"
+  },
+  {
+    "id": "4055218",
+    "title": "博物学家",
+    "series": "与你同行的回忆",
+    "series_id": "405",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1SZotBiET4",
+      "BV1p4RsBVEyJ",
+      "BV1eXGm6xEpn"
+    ],
+    "path": "405-与你同行的回忆/4055218.md",
+    "related": [
+      "4055216"
+    ]
+  },
+  {
+    "id": "4072601",
+    "title": "破冰镐",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4072601.md"
+  },
+  {
+    "id": "4072608",
+    "title": "演武仪典：阵刀试",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1pcYTewEwn",
+      "BV1nk4y1A7dQ",
+      "BV1KbPyeqEZt"
+    ],
+    "path": "407-战意奔涌/4072608.md"
+  },
+  {
+    "id": "4072611",
+    "title": "求生、求生、求生",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4072611.md"
+  },
+  {
+    "id": "4072905",
+    "title": "聆听是最好的陪伴",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1Wb4y1G7qD",
+      "BV1fN4y1z7pE",
+      "BV1Tj411n77C"
+    ],
+    "path": "407-战意奔涌/4072905.md"
+  },
+  {
+    "id": "4072906",
+    "title": "舌战群儒",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1mYPNe8Eaf",
+      "BV1Ri4y1i7BP",
+      "BV1c94y1K7XA"
+    ],
+    "path": "407-战意奔涌/4072906.md"
+  },
+  {
+    "id": "4075703",
+    "title": "三令吾神",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV13XWL6xEEy",
+      "BV1JiWL6TEgo"
+    ],
+    "path": "407-战意奔涌/4075703.md"
+  },
+  {
+    "id": "4075704",
+    "title": "阿哈对于转生异世界一向是无所谓的",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L1-简单",
+    "verified": false,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV13XWL6xEEy",
+      "BV1JiWL6TEgo",
+      "BV1FxWR67E3P"
+    ],
+    "path": "407-战意奔涌/4075704.md"
+  },
+  {
+    "id": "4073005",
+    "title": "对、对、对、对不起",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1t2421A7Qc",
+      "BV1Zx4y117B1",
+      "BV1m2421c7uU"
+    ],
+    "path": "407-战意奔涌/4073005.md"
+  },
+  {
+    "id": "4073008",
+    "title": "存在朝向死亡",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1XPsseCEwP",
+      "BV1Uz421d7M8",
+      "BV18y42187xs"
+    ],
+    "path": "407-战意奔涌/4073008.md"
+  },
+  {
+    "id": "4073012",
+    "title": "All my people, all my people…",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [
+      "scripts/tasks/cw_reroll_hunt.py",
+      "scripts/tasks/cw_boss_guard.py",
+      "scripts/tasks/cw_reroll.ps1"
+    ],
+    "bvids": [
+      "BV1iq421A7UM",
+      "BV1bgsJ6eExp",
+      "BV1TZ421b7B7",
+      "BV1Mx421m7r3",
+      "BV1SgWi6yENF"
+    ],
+    "path": "407-战意奔涌/4073012.md"
+  },
+  {
+    "id": "4073402",
+    "title": "忽冷忽热",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/jq_loop.py"
+    ],
+    "bvids": [],
+    "path": "407-战意奔涌/4073402.md",
+    "related": [
+      "4073504"
+    ]
+  },
+  {
+    "id": "4073407",
+    "title": "就是地道！",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tasks/tea_battle_once.py",
+      "scripts/tasks/tea_loop.ps1"
+    ],
+    "bvids": [],
+    "path": "407-战意奔涌/4073407.md"
+  },
+  {
+    "id": "4073504",
+    "title": "青丘行军",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/jq_loop.py"
+    ],
+    "bvids": [],
+    "path": "407-战意奔涌/4073504.md",
+    "related": [
+      "4073402"
+    ]
+  },
+  {
+    "id": "4073702",
+    "title": "是我杀了我？",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4073702.md"
+  },
+  {
+    "id": "4075201",
+    "title": "谁都别板着脸",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4075201.md",
+    "related": [
+      "4075202"
+    ]
+  },
+  {
+    "id": "4075202",
+    "title": "感谢打赏",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4075202.md",
+    "related": [
+      "4075201"
+    ]
+  },
+  {
+    "id": "4075208",
+    "title": "生化危机",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [
+      "scripts/tasks/cw_reroll_hunt.py",
+      "scripts/tasks/cw_boss_guard.py",
+      "scripts/tasks/cw_reroll.ps1"
+    ],
+    "bvids": [
+      "BV1B3osB3EXq",
+      "BV1YyoxBqEtk",
+      "BV1kp5k6tEEc"
+    ],
+    "path": "407-战意奔涌/4075208.md"
+  },
+  {
+    "id": "4075301",
+    "title": "炉火不熄，百炼成兵",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/blade_loop.py"
+    ],
+    "bvids": [
+      "BV1GfVd67EQm",
+      "BV1fDVZ6hENd",
+      "BV1LqVf6FE9m"
+    ],
+    "path": "407-战意奔涌/4075301.md",
+    "related": [
+      "4075302",
+      "4075305"
+    ]
+  },
+  {
+    "id": "4075412",
+    "title": "现学现卖",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1JnNv65EwM"
+    ],
+    "path": "407-战意奔涌/4075412.md"
+  },
+  {
+    "id": "4075707",
+    "title": "笑容的正统性证明",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [],
+    "path": "407-战意奔涌/4075707.md"
+  },
+  {
+    "id": "4075302",
+    "title": "刀声剑声打铁声，声声入耳",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/blade_loop.py"
+    ],
+    "bvids": [
+      "BV1GfVd67EQm",
+      "BV1fDVZ6hENd",
+      "BV1LqVf6FE9m"
+    ],
+    "path": "407-战意奔涌/4075302.md",
+    "related": [
+      "4075301",
+      "4075305"
+    ]
+  },
+  {
+    "id": "4075305",
+    "title": "万劫不复",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/blade_loop.py",
+      "scripts/tasks/blade_calyx_6ult.py"
+    ],
+    "bvids": [
+      "BV1GfVd67EQm",
+      "BV1fDVZ6hENd",
+      "BV1LqVf6FE9m"
+    ],
+    "path": "407-战意奔涌/4075305.md",
+    "related": [
+      "4075301",
+      "4075302"
+    ]
+  },
+  {
+    "id": "4073405",
+    "title": "科学怪狗",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV1tM4m117SD",
+      "BV1DY64YiEyY",
+      "BV13XtseQEGR"
+    ],
+    "path": "407-战意奔涌/4073405.md"
+  },
+  {
+    "id": "4075303",
+    "title": "炎炎消防队长",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": false,
+    "automation": "combat",
+    "scripts": [
+      "scripts/tasks/cw_reroll_hunt.py",
+      "scripts/tasks/cw_boss_guard.py",
+      "scripts/tasks/cw_reroll.ps1"
+    ],
+    "bvids": [
+      "BV1LF5c6AE1h",
+      "BV16mVZ6YEEf",
+      "BV1467R6LEDz"
+    ],
+    "path": "407-战意奔涌/4075303.md"
+  },
+  {
+    "id": "4083501",
+    "title": "帮帮我，大师兄！",
+    "series": "瞬息欢愉",
+    "series_id": "408",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "combat",
+    "scripts": [],
+    "bvids": [
+      "BV19ApWeBEZE"
+    ],
+    "path": "408-瞬息欢愉/4083501.md"
+  },
+  {
+    "id": "4083203",
+    "title": "AA制",
+    "series": "瞬息欢愉",
+    "series_id": "408",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py"
+    ],
+    "bvids": [
+      "BV1FM4m1r7tp",
+      "BV1s142127zQ",
+      "BV1Di421v78D"
+    ],
+    "path": "408-瞬息欢愉/4083203.md"
+  },
+  {
+    "id": "4082608",
+    "title": "致世界上的另一个我",
+    "series": "瞬息欢愉",
+    "series_id": "408",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "manual",
+    "scripts": [],
+    "bvids": [
+      "BV1im4y1T7UT",
+      "BV1Cz4y1M7Ub",
+      "BV1G3YveFEcj"
+    ],
+    "path": "408-瞬息欢愉/4082608.md"
+  },
+  {
+    "id": "4082707",
+    "title": "速喜朱雀吉行方",
+    "series": "瞬息欢愉",
+    "series_id": "408",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1kH4y1o7M3",
+      "BV1Au411T7Cm",
+      "BV1Dj411x7Aj"
+    ],
+    "path": "408-瞬息欢愉/4082707.md"
+  },
+  {
+    "id": "4092919",
+    "title": "出卖月亮的人",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092919.md"
+  },
+  {
+    "id": "4092936",
+    "title": "正态分布",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV19N4y1z7Qs",
+      "BV1Ge411S7uS",
+      "BV1rK411v74g"
+    ],
+    "path": "409-果壳中的宇宙/4092936.md"
+  },
+  {
+    "id": "4092941",
+    "title": "灭绝令",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV1mT4y1s7Fa",
+      "BV116421G7Kd",
+      "BV1rg4y1m7UX"
+    ],
+    "path": "409-果壳中的宇宙/4092941.md"
+  },
+  {
+    "id": "4093605",
+    "title": "不完美学者",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV1C11cYcEJe",
+      "BV1pkyfYsEFn"
+    ],
+    "path": "409-果壳中的宇宙/4093605.md"
+  },
+  {
+    "id": "4093610",
+    "title": "学习成为「我」",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV1yEyUYcE3M"
+    ],
+    "path": "409-果壳中的宇宙/4093610.md"
+  },
+  {
+    "id": "4093611",
+    "title": "帝国炼金师",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV1hXyrY9EtM",
+      "BV1n9m4YBEyE",
+      "BV1PmZsYcEQL"
+    ],
+    "path": "409-果壳中的宇宙/4093611.md"
+  },
+  {
+    "id": "4093621",
+    "title": "1：4：9",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L2-中等",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV13iDSYFEy7",
+      "BV1qzyrYYE9V"
+    ],
+    "path": "409-果壳中的宇宙/4093621.md"
+  },
+  {
+    "id": "4092601",
+    "title": "《菲雅尔塔的春天》",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092601.md"
+  },
+  {
+    "id": "4092604",
+    "title": "铁血战士",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092604.md"
+  },
+  {
+    "id": "4092605",
+    "title": "象征交换与死亡",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092605.md"
+  },
+  {
+    "id": "4092606",
+    "title": "模拟宇宙不是一天建成的",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092606.md"
+  },
+  {
+    "id": "4092607",
+    "title": "弹指一挥",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092607.md"
+  },
+  {
+    "id": "4092608",
+    "title": "重返克兰达夫",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092608.md"
+  },
+  {
+    "id": "4092617",
+    "title": "智库长",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092617.md"
+  },
+  {
+    "id": "4092913",
+    "title": "莱博维茨的丧钟",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092913.md"
+  },
+  {
+    "id": "4092915",
+    "title": "变化的位面",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092915.md"
+  },
+  {
+    "id": "4092916",
+    "title": "杀猪盘",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092916.md"
+  },
+  {
+    "id": "4092917",
+    "title": "星港管制员",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092917.md"
+  },
+  {
+    "id": "4092918",
+    "title": "前往端点星",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092918.md"
+  },
+  {
+    "id": "4092920",
+    "title": "翠鸟董事会专员",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092920.md"
+  },
+  {
+    "id": "4092921",
+    "title": "时间足够你玩",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV1mr421n7A2"
+    ],
+    "path": "409-果壳中的宇宙/4092921.md"
+  },
+  {
+    "id": "4092923",
+    "title": "商人与炼金术士之门",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092923.md"
+  },
+  {
+    "id": "4092924",
+    "title": "黑塔的宝藏",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": true,
+    "hidden": false,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092924.md",
+    "related": [
+      "4092935"
+    ]
+  },
+  {
+    "id": "4092934",
+    "title": "古旧空间的钥匙",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092934.md"
+  },
+  {
+    "id": "4092935",
+    "title": "诅咒之王",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L3-困难",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092935.md",
+    "related": [
+      "4092924"
+    ]
+  },
+  {
+    "id": "4092603",
+    "title": "心房客",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092603.md"
+  },
+  {
+    "id": "4092618",
+    "title": "手可摘星辰",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092618.md"
+  },
+  {
+    "id": "4092619",
+    "title": "Q先生",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092619.md"
+  },
+  {
+    "id": "4092620",
+    "title": "欢迎来到瓦尔哈拉",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [],
+    "path": "409-果壳中的宇宙/4092620.md"
+  }
+]
