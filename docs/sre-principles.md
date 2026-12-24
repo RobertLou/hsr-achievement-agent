@@ -23,4 +23,4 @@
 - **安全护栏不可绕过**：管理员权限校验、精确前台窗口锁（`ERR:NOT_FOREGROUND`）、0 领取成就星琼、0 消耗后备开拓力/燃料、0 改动装备作为不可协商的 **SLO 安全红线**。
 
 ## 5. 无指责事后复盘（Blameless Postmortem → Action Items）
-- 每次触发熔断或暴露系统性瓶颈后，必须产出可落地的 **Action Item**（修代码、加回归用例、纠偏 `guides/*.md`、沉淀 `docs/lessons-learned.md`），确保同一类故障在全项目生命周期内只发生一次。
+- 每次触发熔断或暴露系统性瓶颈后，必须产出可落地的 **Action Item**（修代码、加回归用例、纠偏并转正 `guides/<系列目录>/<成就ID>.md` 后运行 `python scripts/validate_guides.py --rebuild-index`、沉淀 `docs/lessons-learned.md`），确保同一类故障在全项目生命周期内只发生一次。
