@@ -48,7 +48,7 @@
     node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt
     ```
 - **子方式 A2（无 Cookie 文件，浏览器页内导出 JSON）**：
-  - 若 AI 具备浏览器工具或用户手动操作：打开并登录米游社星铁养成计算器页面（`https://act.mihoyo.com/sr/event/calculator/index.html`），在页内控制台用 `credentials: 'include'` 依次请求：
+  - 若 AI 具备浏览器工具或用户手动操作：打开并登录米游社星铁游戏工具页（`https://act.mihoyo.com/sr/event/cultivation-tool/index.html`），在页内控制台用 `credentials: 'include'` 依次请求：
     1. `GET https://act-api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=hkrpg_cn`（获取 `region` / `game_uid` / `game_biz`）
     2. `POST https://act-api-takumi.mihoyo.com/common/badge/v1/login/account`（换取游戏 badge 会话）
     3. `GET https://act-api-takumi.mihoyo.com/event/rpgcultivate/achievement/list?game_biz=hkrpg_cn&badge_region=<region>&badge_uid=<uid>&show_hide=true&need_all=true`
