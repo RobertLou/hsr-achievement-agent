@@ -5,7 +5,15 @@
 设计理念融合：
 - **四层解耦架构**：将「账号追踪（本地忽略）」「B 站 3 视频交叉验证攻略库（公共共享）」「低延迟视觉感知与 Win32 控制引擎」「主控 / 短生命周期子 Agent 执行协议」彻底分层。
 - **低上下文 / 低延迟实机操控**：以纯 JSON 状态观测（小地图朝向、光流位移、RapidOCR `F` 提示、战斗 HUD 满能量判定、成就弹窗两段检测）取代高频高清截图，将单步开销压缩至毫秒级，并将长任务拆给轻量执行子 Agent。
-- **参考**：借鉴 [star-rail-collect-kit](https://github.com/adlsdztony/star-rail-collect-kit) 的文档约定、模板与个人账本分离思想。
+- **参考与致谢**：借鉴 [star-rail-collect-kit](https://github.com/adlsdztony/star-rail-collect-kit) 的文档约定、模板与个人账本分离思想，以及 [hsr-currency-wars-agent](https://github.com/64673a/hsr-currency-wars-agent) 的 AI 视觉游玩星铁工具化思路。
+
+> **🚀 新用户一句话上手（完整流程见 [SETUP.md](SETUP.md)）**
+>
+> 以**管理员权限**打开任意 AI 编程工具（Antigravity / Claude Code / Cursor / Codex），直接发送：
+> ```text
+> 帮我克隆 github.com/RobertLou/hsr-achievement-agent，按 SETUP.md 自动配好环境并读取我的成就列表，带我清星铁成就。
+> ```
+> `AGENTS.md` 与 `CLAUDE.md` 已内置冷启动门禁：首次运行会自动引导完成依赖安装、游戏路径探测、**个人未完成成就列表同步/导入**与视角标定，不会在未知进度时盲跑。
 
 > **⚠️ 环境前提与免责声明**
 > - **默认分辨率**：视觉模板与固定 UI 坐标主要基于 **`2560 × 1440` (16:9)** 标定（`observe.py` 已内置部分按比例缩放，但 `scripts/f_template.json`、`nav_ctrl.py` 及部分 `scripts/tools/`、`scripts/tasks/` 依赖 1440p 坐标，其他分辨率需自行调整或重新标定）。
@@ -37,7 +45,9 @@
 ```text
 hsr-achievement-agent/
 ├── README.md                    # 项目总览与快速上手
-├── AGENTS.md                    # AI Agent 工作总约定（安全护栏、核对铁律、止损与交接）
+├── SETUP.md                     # 新用户首次初始化 SOP（含个人成就列表读取与攻略匹配）
+├── AGENTS.md                    # AI Agent 工作总约定（冷启动门禁、安全护栏、核对与自进化）
+├── CLAUDE.md                    # Claude Code 等工具入口指针（指向 AGENTS.md 与 SETUP.md）
 ├── requirements.txt             # Python 依赖（numpy / opencv-python / Pillow / rapidocr-onnxruntime）
 ├── config.example.json          # 本机路径配置示例（复制为 config.local.json，已 gitignore）
 ├── assets/
@@ -62,6 +72,7 @@ hsr-achievement-agent/
 │   ├── hsr_ctrl.ps1             # 兜底：PowerShell Win32 键鼠控制
 │   ├── calibrate.ps1            # 实机视角灵敏度一键标定
 │   ├── bili-guide.mjs           # B 站 3 视频关键帧拼图与热评轻量采集（自动读取本地 Cookie 配置）
+│   ├── sync_achievements.mjs    # 米游社全量成就拉取 / 第三方 JSON 导入 + guides/ 交叉匹配
 │   ├── crop-storyboard.py       # 雪碧图去黑边采样拼图工具
 │   ├── tools/                   # 8 个底层与跨任务通用助手（传送/截屏/FSM模板/2D冻结/支援猎手/选人/跑房）
 │   └── tasks/                   # 16 个单成就/小游戏专项自动化脚本
@@ -91,7 +102,18 @@ New-Item -ItemType Directory -Path progress\sessions -Force | Out-Null
 ```
 编辑 `config.local.json`，填入你本机的 `StarRail.exe` 路径与（可选）外部成就追踪器目录。
 
-### 3. 实机视角标定与环境预检
+### 3. 读取你的个人成就列表（关键步骤，详见 [SETUP.md](SETUP.md)）
+将个人尚未完成的成就导入本地 `progress/`（已 `.gitignore`），并自动匹配仓库 `guides/` 已有攻略：
+```powershell
+# 方式 A：通过米游社网页 Cookie 拉取全量成就（含隐藏成就 show_hide=true&need_all=true）
+node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
+
+# 方式 B：导入米游社页内导出或第三方工具导出的成就 JSON
+node scripts/sync_achievements.mjs --from-json path\to\exported.json --init-status
+```
+产物写入本地 `progress/achievements.json` 与 `progress/unfinished-matched.md`（若不想导入，也可直接告知 AI 想清的地图或成就名试跑）。
+
+### 4. 实机视角标定与环境预检
 在**管理员权限 PowerShell** 中，切回《崩坏：星穹铁道》探索画面后运行：
 ```powershell
 # 校验本地配置与游戏客户端路径
@@ -107,11 +129,11 @@ python scripts/nav_ctrl.py preflight
 python scripts/observe.py --json
 ```
 
-### 4. 快速采集一条新成就的 B 站 3 视频攻略
+### 5. 快速采集一条新成就的 B 站 3 视频攻略
 ```powershell
 node scripts/bili-guide.mjs "好大的气球"
 ```
 输出位于 `cache/bili/<成就名>/summary.md` 与 `1_<bvid>.jpg` ~ `3_<bvid>.jpg`。
 
-### 5. 交给 AI Agent 启动（示例提示词）
-> 请按 `AGENTS.md` 与 `progress/status.md` 接续今天的星铁成就清理工作，先核对 `progress/daily-plan.md`，再从 `guides/` 中挑选同地图成就分批执行。
+### 6. 交给 AI Agent 启动（日常接续提示词）
+> 请按 `AGENTS.md` 与 `progress/status.md` 接续今天的星铁成就清理工作，按队列优先从 `guides/` 中挑选同地图成就分批执行。

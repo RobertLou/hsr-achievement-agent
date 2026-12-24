@@ -4,6 +4,7 @@
 
 ## 1. 开工前必读
 
+0. **新用户冷启动门禁（Gate 0 · 首次使用必走）**：开工前先检查 `config.local.json`、`scripts/calibration.json` 与 `progress/status.md`。只要任意一项缺失，或 `progress/status.md` 仍包含 `<你的UID>` / `<已完成>` 占位符、尚未读取该用户的个人成就列表，**严禁直接进游戏跑图**！必须先严格按 [SETUP.md](SETUP.md) 引导完成环境配置、**读取用户的真实未完成成就列表**（支持米游社同步 / 第三方 JSON 导入 / 现场指定）并落盘至 `progress/status.md` 后再正式开工。
 1. 读取 [progress/status.md](progress/status.md) 了解当前成就总数、停点、**当前单点主目标与优先级排序**，严格按看板既定优先级推进（如优先非模拟宇宙或指定单点目标）。
 2. **每日计划按状态开关执行**：读取 [progress/daily-plan.md](progress/daily-plan.md)。当其顶部状态为**「启用」**时，每天首次开工优先逐项执行当日（按本地日历日）尚未打卡的 Daily 项目并回写「最后执行日期」；若顶部状态为**「暂缓」**，直接跳过并转入主目标队列，直至用户明确通知恢复。
 3. 读取 [docs/control-manual.md](docs/control-manual.md)、[docs/lessons-learned.md](docs/lessons-learned.md)、[docs/sre-principles.md](docs/sre-principles.md) 与 [scripts/README.md](scripts/README.md)，避免重复踩已知的输入/DPI/视野坑，遵守 2-Strike 硬熔断与可观测性准则，并优先复用现成的通用助手（如 `scripts/tools/` 下的 `teleport.py`、`jump2d_step.py`、`support_hunter.py`、`pick_cells.py`、`su_room_runner.py`），绝不重复造轮子。
