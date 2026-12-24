@@ -273,23 +273,29 @@ def turn_pixels(dx: int, dy: int = 0, steps: int | None = None, turn_step_px: fl
         time.sleep(0.015)
 
 
-def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 350):
-    def _move_abs(px: int, py: int):
-        user32.SetCursorPos(px, py)
-        user32.mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0)
-
-    _move_abs(int(x1), int(y1))
+def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 500):
+    ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
+    user32.SetCursorPos(ix1, iy1)
     time.sleep(0.08)
     user32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
     try:
-        steps = max(10, dur_ms // 16)
-        sleep_s = max(0.012, (dur_ms / 1000.0) / steps)
-        for i in range(1, steps + 1):
-            x = int(round(x1 + (x2 - x1) * i / steps))
-            y = int(round(y1 + (y2 - y1) * i / steps))
-            _move_abs(x, y)
-            time.sleep(sleep_s)
-        time.sleep(0.06)
+        if ix1 == ix2 and iy1 == iy2:
+            time.sleep(max(0.05, dur_ms / 1000.0))
+        else:
+            time.sleep(0.12)
+            steps = max(20, dur_ms // 16)
+            sleep_s = max(0.015, (dur_ms / 1000.0) / steps)
+            prev_x, prev_y = ix1, iy1
+            for i in range(1, steps + 1):
+                x = int(round(ix1 + (ix2 - ix1) * i / steps))
+                y = int(round(iy1 + (iy2 - iy1) * i / steps))
+                dx, dy = x - prev_x, y - prev_y
+                if dx != 0 or dy != 0:
+                    user32.mouse_event(MOUSEEVENTF_MOVE, dx, dy, 0, 0)
+                user32.SetCursorPos(x, y)
+                prev_x, prev_y = x, y
+                time.sleep(sleep_s)
+            time.sleep(0.12)
     finally:
         user32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
 
@@ -375,6 +381,156 @@ def ocr_f_roi_bgr(roi_bgr: np.ndarray) -> str | None:
         return " | ".join(texts) if texts else None
     except Exception:
         return None
+
+
+_CLICK_TEXT_HARD_BLOCK = ("一键领取", "领取沉浸", "沉浸奖励")
+
+
+def parse_click_text_spec(spec: str) -> dict:
+    """
+    Parse click_text spec:
+      "确认移动"
+      "确定/确认|region:1600,600,2500,1380|pick:bottom"
+      "进入位面|optional"
+      "放弃|exclude:挑战|btn:left|ms:60"
+    """
+    parts = [p.strip() for p in spec.split("|") if p.strip()]
+    raw_kw = parts[0] if parts else ""
+    keywords = [k.strip() for k in raw_kw.split("/") if k.strip()]
+    if not keywords:
+        raise NavError(f"ERR:EMPTY_CLICK_TEXT_QUERY:{spec}")
+
+    region = None
+    excludes: list[str] = []
+    pick = "best"
+    optional = False
+    btn = "left"
+    hold_ms = 60
+
+    for p in parts[1:]:
+        pl = p.lower()
+        if pl.startswith("region:"):
+            coords = [int(v.strip()) for v in p.split(":", 1)[1].split(",")]
+            if len(coords) != 4:
+                raise NavError(f"ERR:INVALID_REGION:{p}")
+            region = tuple(coords)
+        elif pl.startswith("exclude:"):
+            excludes.extend([e.strip() for e in p.split(":", 1)[1].split("/") if e.strip()])
+        elif pl.startswith("pick:"):
+            pick = p.split(":", 1)[1].strip().lower() or "best"
+        elif pl == "optional":
+            optional = True
+        elif pl.startswith("btn:"):
+            btn = p.split(":", 1)[1].strip().lower() or "left"
+        elif pl.startswith("ms:"):
+            hold_ms = int(p.split(":", 1)[1].strip())
+
+    return {
+        "keywords": keywords,
+        "region": region,
+        "excludes": excludes,
+        "pick": pick,
+        "optional": optional,
+        "btn": btn,
+        "hold_ms": hold_ms,
+    }
+
+
+def click_text_on_screen(spec: str) -> dict:
+    """Locate button text via local RapidOCR and click its exact center in native pixels."""
+    cfg = parse_click_text_spec(spec)
+    keywords: list[str] = cfg["keywords"]
+    region = cfg["region"]
+    excludes: list[str] = cfg["excludes"]
+    pick: str = cfg["pick"]
+
+    sw, sh = get_screen_size()
+    ox, oy = 0, 0
+    if region is not None:
+        x1, y1, x2, y2 = region
+        x1 = max(0, min(sw - 1, x1))
+        y1 = max(0, min(sh - 1, y1))
+        x2 = max(x1 + 1, min(sw, x2))
+        y2 = max(y1 + 1, min(sh, y2))
+        ox, oy = x1, y1
+        grab_box = (x1, y1, x2 - x1, y2 - y1)
+    else:
+        grab_box = None
+
+    with FastScreenGrabber(grab_box) as grabber:
+        bgr = grabber.grab()
+
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    h, w = rgb.shape[:2]
+    scale = 1.0 if w <= 1100 else 0.6
+    if scale != 1.0:
+        nw, nh = max(32, int(round(w * scale))), max(32, int(round(h * scale)))
+        arr = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        sx, sy = w / float(nw), h / float(nh)
+    else:
+        arr = rgb
+        sx, sy = 1.0, 1.0
+
+    ocr = obs_mod._get_ocr()
+    res, _ = ocr(arr)
+
+    seen_texts: list[str] = []
+    hits: list[tuple[str, int, int, float, int]] = []  # (text, cx, cy, conf, exact_rank)
+    if res:
+        for box, txt, conf in res:
+            t = txt.strip()
+            c = float(conf)
+            if not t or c < 0.45:
+                continue
+            seen_texts.append(t)
+            if any(ex in t for ex in excludes):
+                continue
+            # Hard safety guard unless explicitly requested verbatim
+            if any((blk in t) and not any(blk in kw for kw in keywords) for blk in _CLICK_TEXT_HARD_BLOCK):
+                continue
+            exact = 1 if any(t == kw for kw in keywords) else 0
+            if exact or any(kw in t for kw in keywords):
+                cx = int(round((sum(p[0] for p in box) / 4.0) * sx)) + ox
+                cy = int(round((sum(p[1] for p in box) / 4.0) * sy)) + oy
+                hits.append((t, cx, cy, round(c, 3), exact))
+
+    if not hits:
+        if cfg["optional"]:
+            return {
+                "found": False,
+                "query": spec,
+                "seen_sample": seen_texts[:15],
+            }
+        raise NavError(f"ERR:TEXT_NOT_FOUND:{spec} seen={seen_texts[:12]}")
+
+    if pick == "first":
+        chosen = hits[0]
+    elif pick == "last":
+        chosen = hits[-1]
+    elif pick == "top":
+        chosen = min(hits, key=lambda h: (h[2], -h[4], -h[3]))
+    elif pick == "bottom":
+        chosen = max(hits, key=lambda h: (h[2], h[4], h[3]))
+    elif pick == "left":
+        chosen = min(hits, key=lambda h: (h[1], -h[4], -h[3]))
+    elif pick == "right":
+        chosen = max(hits, key=lambda h: (h[1], h[4], h[3]))
+    else:
+        # "best": exact match first, then bottom-right action button bias, then OCR confidence
+        chosen = max(hits, key=lambda h: (h[4], h[2] + h[1] * 0.25, h[3]))
+
+    txt, cx, cy, conf, _ = chosen
+    ensure_can_control()
+    click_at(cx, cy, cfg["btn"], cfg["hold_ms"])
+    return {
+        "found": True,
+        "query": spec,
+        "matched": txt,
+        "x": cx,
+        "y": cy,
+        "conf": conf,
+        "candidates": len(hits),
+    }
 
 
 def match_f_text(text: str | None, targets: list[str], excludes: list[str]) -> bool:
@@ -818,6 +974,31 @@ def main():
                 click_at(x, y, btn, ms)
                 events.append({"op": "click", "x": x, "y": y, "btn": btn, "ms": ms})
 
+            elif op == "abs_click":
+                a = arg.split(",")
+                x, y = int(a[0]), int(a[1])
+                btn = a[2].strip().lower() if len(a) > 2 and a[2].strip() else "left"
+                ms = int(a[3]) if len(a) > 3 and a[3].strip() else 80
+                sw, sh = get_screen_size()
+                abs_x = int(round(x * 65535.0 / max(1, sw - 1)))
+                abs_y = int(round(y * 65535.0 / max(1, sh - 1)))
+                user32.SetCursorPos(x, y)
+                user32.mouse_event(MOUSEEVENTF_MOVE | 0x8000, abs_x, abs_y, 0, 0)
+                time.sleep(0.10)
+                down = MOUSEEVENTF_RIGHTDOWN if btn == "right" else MOUSEEVENTF_LEFTDOWN
+                up = MOUSEEVENTF_RIGHTUP if btn == "right" else MOUSEEVENTF_LEFTUP
+                user32.mouse_event(down | 0x8000, abs_x, abs_y, 0, 0)
+                time.sleep(max(0, ms) / 1000.0)
+                user32.mouse_event(up | 0x8000, abs_x, abs_y, 0, 0)
+                events.append({"op": "abs_click", "x": x, "y": y, "btn": btn, "ms": ms})
+
+            elif op == "drag":
+                a = arg.split(",")
+                x1, y1, x2, y2 = int(a[0]), int(a[1]), int(a[2]), int(a[3])
+                ms = int(a[4]) if len(a) > 4 and a[4].strip() else 450
+                drag_mouse(x1, y1, x2, y2, ms)
+                events.append({"op": "drag", "from": [x1, y1], "to": [x2, y2], "ms": ms})
+
             elif op == "alt_click":
                 a = arg.split(",")
                 x, y = int(a[0]), int(a[1])
@@ -845,6 +1026,11 @@ def main():
                 ms = int(a[3]) if len(a) > 3 and a[3].strip() else 60
                 click_at(x, y, btn, ms)
                 events.append({"op": "click_img", "img": [ix, iy], "x": x, "y": y, "btn": btn, "ms": ms})
+
+            elif op == "click_text":
+                # RapidOCR text-based click: click_text:<kw1/kw2>[|region:x1,y1,x2,y2][|exclude:w1/w2][|pick:best|bottom|top|left|right|first|last][|optional]
+                res = click_text_on_screen(arg)
+                events.append({"op": "click_text", **res})
 
             elif op == "move":
                 a = arg.split(",")
@@ -967,12 +1153,6 @@ def main():
                 click_at(2200, 1295, "left", 60)
                 time.sleep(3.5)
                 events.append({"op": "teleport_btn", "ok": True})
-
-            elif op == "drag":
-                a = arg.split(",")
-                dur = int(a[4]) if len(a) > 4 and a[4].strip() else 350
-                drag_mouse(int(a[0]), int(a[1]), int(a[2]), int(a[3]), dur)
-                events.append({"op": "drag", "from": [int(a[0]), int(a[1])], "to": [int(a[2]), int(a[3])], "ms": dur})
 
             elif op == "scroll":
                 a = arg.split(",")

@@ -8,7 +8,7 @@ Precondition:
 Verified 2560x1440 coordinates (2026-12-15 live test):
   - 开始培育: (1680, 1100)
   - 是否继续培育 确认: (1530, 880)
-  - 发生突变: 材料槽 (890, 675), 忽略 (1160, 1250), 投喂 (1890, 1250)
+  - 发生突变: 垃圾材料槽 (990, 560), 忽略 (950, 1245), 投喂 (1620, 1245)
   - 收下造物: (1480, 1250)
 
 Usage:
@@ -71,21 +71,21 @@ def run_breeder(rounds: int = 25, goal: int = 2, feed_all: bool = False, max_sec
 
                 if "发生突变" in all_txt or "投喂" in all_txt:
                     mutations_seen += 1
-                    is_trash = any(k in all_txt for k in ("垃圾", "纸袋", "垃圾桶", "废", "臭"))
-                    ctx.log(f"R{r} MUTATION (is_trash={is_trash}): {all_txt[:180]}")
+                    # Detect Trash Bag (垃圾) by keyword or exact stack count (464/463/462/461)
+                    mat = find_text(items, ["垃圾", "464", "463", "462", "461"], x_range=(450, 2100), y_range=(350, 1080))
+                    is_trash = mat is not None or any(k in all_txt for k in ("垃圾", "纸袋", "垃圾桶", "废", "臭"))
+                    ctx.log(f"R{r} MUTATION (is_trash={is_trash}, mat={mat}): {all_txt[:180]}")
                     if is_trash or feed_all:
                         mutations_fed += 1
-                        # Click material slot (or find 垃圾 item) then 投喂
-                        mat = find_text(items, ["垃圾"], x_range=(500, 1400), y_range=(450, 1050))
-                        mx, my = (mat[1], mat[2]) if mat else (890, 675)
-                        ctx.click(mx, my, post_ms=500)
-                        feed_btn = find_text(items, ["投喂"], y_range=(1100, 1380))
-                        fx, fy = (feed_btn[1], feed_btn[2]) if feed_btn else (1890, 1250)
-                        ctx.click(fx, fy, post_ms=3200)
+                        if mat is not None:
+                            ctx.click(mat[1], max(360, mat[2] - 55), post_ms=500)
+                        feed_btn = find_text(items, ["投喂"], y_range=(1210, 1360))
+                        fx, fy = (feed_btn[1], feed_btn[2]) if feed_btn else (1550, 1280)
+                        ctx.click(fx, fy, post_ms=3600)
                     else:
-                        ign = find_text(items, ["忽略"], y_range=(1100, 1380))
-                        ix, iy = (ign[1], ign[2]) if ign else (1160, 1250)
-                        ctx.click(ix, iy, post_ms=2200)
+                        ign = find_text(items, ["忽略"], y_range=(1210, 1360))
+                        ix, iy = (ign[1], ign[2]) if ign else (950, 1245)
+                        ctx.click(ix, iy, post_ms=2400)
                     continue
 
                 recv = find_text(items, ["收下造物", "收下"], y_range=(1100, 1380))

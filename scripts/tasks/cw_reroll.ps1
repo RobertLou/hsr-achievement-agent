@@ -1,4 +1,4 @@
-# Currency War A0 reroll: from boss-faction screen -> abandon -> restart -> boss-faction screen
-python scripts/nav_ctrl.py click:1900,1264 wait:3500 click:1280,900 wait:3500 click:1177,778 wait:800 click:1330,1286 wait:4500 click:1280,900 wait:1500 key:escape wait:1500 click:916,970 wait:3500 click:1177,1174 wait:2500 click:1177,1174 wait:2500 click:1177,1174 wait:3500 click:1973,1274 wait:3500 click:300,554 wait:1500 click:2027,1258 wait:3500 click:2093,1264 wait:4500 | Out-Null
+# Currency War A0 reroll: from boss-faction screen -> enter 1-1 -> exit door (95,75) -> abandon -> restart -> boss-faction screen
+python scripts/nav_ctrl.py click:1900,1264 sleep:3500 click:1680,1280 sleep:6500 click:95,75 sleep:1200 click:1180,990 sleep:4200 click:1280,1140 sleep:1500 click:1280,1140 sleep:1500 click:1280,1140 sleep:1500 click:1280,1140 sleep:2500 click:2040,1280 sleep:1500 click:400,560 sleep:800 click:2040,1280 sleep:1800 click:2160,1280 sleep:4800 | Out-Null
 python scripts/observe.py --save --json | Out-Null
 "done"
