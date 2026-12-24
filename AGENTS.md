@@ -73,3 +73,6 @@
   2. **攻略卡片的验证状态、路线或脚本是否需要更新？** → 凡成就经实机弹窗验收通关后，强制回写对应 `guides/<系列目录>/<成就ID>.md`：将 YAML `verified` 更新为 `true`、顶部改为 `✅ 实机验证通关`，补充实机避坑点，并将用到的脚本路径与启动命令写入 YAML `scripts` 及文末 `### 关联自动化脚本与用法` 小节，随后运行 `python scripts/validate_guides.py --rebuild-index`。
   3. **能否沉淀或升级自动化工具？** → 跨任务能力放入 `scripts/tools/`，单成就专项脚本放入 `scripts/tasks/`，并在改动后**强制同步登记到 [scripts/README.md](scripts/README.md)**。
   4. **本轮节奏、步数预算或策略还能怎么优化？** → 将过程复盘追加至本地忽略的 `progress/retrospectives.md`（模板见 [templates/retrospectives.md](templates/retrospectives.md)）。
+- **记忆质量双护栏**：
+  - **证据晋升门槛**：未证实的在线猜测仅记在 `progress/sessions/`，**仅经实机跑通或截图/日志证实的规律**才晋升写入 `guides/` 与 `docs/lessons-learned.md`，杜绝错误笔记毒害后续会话。
+  - **容量预算与滚动归档**：保持顶层预加载轻量化（`AGENTS.md` 严控在 85 行内），收尾时对 `docs/lessons-learned.md` 合并去重并淘汰已过期版本条目，`progress/retrospectives.md` 常驻仅保留最近 **5 轮**（更早轮次滚动归档至 `progress/archive/`）。

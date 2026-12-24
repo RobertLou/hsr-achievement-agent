@@ -1,6 +1,6 @@
 # 自我反思与系统进化复盘（Retrospectives）
 
-> 本文件位于 `progress/`（已 `.gitignore`），用于记录每批次或每次会话后的深度复盘；其中的通用工程经验请同步沉淀至 `docs/lessons-learned.md`，通用工具请沉淀至 `scripts/tools/` 并登记到 `scripts/README.md`。
+> 本文件位于 `progress/`（已 `.gitignore`），用于记录每批次或每次会话后的深度复盘。常驻仅保留最近 **5 轮**，更早轮次请滚动归档至 `progress/archive/`；**仅经实机证实的通用规律**才晋升写入 `docs/lessons-learned.md` 与 `guides/`。
 
 ---
 
@@ -10,8 +10,9 @@
 - **效率瓶颈与根因**：
   - <哪类操作耗时最长？为什么？>
 - **已落地的改进（进化记录）**：
-  - [ ] 通用坑点已追加至 `docs/lessons-learned.md`
-  - [ ] 攻略纠偏已回写至 `guides/<区域>.md`（无状态）
-  - [ ] 新增/升级脚本已登记至 `scripts/README.md`
+  - [ ] 已证实的通用坑点已按主题追加至 `docs/lessons-learned.md`（顺手去重/淘汰旧坑）
+  - [ ] 已通关成就卡片已回写 `guides/<系列目录>/<成就ID>.md`（`verified: true` + 脚本用法）并运行 `python scripts/validate_guides.py --rebuild-index`
+  - [ ] 新增/升级脚本已通过冒烟校验并登记至 `scripts/README.md`
+  - [ ] 若本文件超过 5 轮，旧轮次已滚动归档至 `progress/archive/`
 - **下一轮待优化动作**：
   1. <最值得自动化的高重复步骤或控制引擎改进>
