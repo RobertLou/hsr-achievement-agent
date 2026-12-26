@@ -16,6 +16,40 @@
     "path": "404-众秘探奇/4045708.md"
   },
   {
+    "id": "4045802",
+    "title": "一双慧眼，明察秋毫",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1LLUUzTEpy",
+      "BV1c1UUz2EAz",
+      "BV1K1UXzAEXA"
+    ],
+    "path": "404-众秘探奇/4045802.md"
+  },
+  {
+    "id": "4045810",
+    "title": "对得起青春",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [
+      "BV1LLUUzTEpy",
+      "BV1c1UUz2EAz",
+      "BV1K1UXzAEXA"
+    ],
+    "path": "404-众秘探奇/4045810.md"
+  },
+  {
     "id": "4045712",
     "title": "乐园变奏：青蛙王子",
     "series": "众秘探奇",
@@ -87,6 +121,25 @@
       "BV1Q4W26CEHQ"
     ],
     "path": "404-众秘探奇/4045717.md"
+  },
+  {
+    "id": "4045809",
+    "title": "我能看见X光",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "hybrid",
+    "scripts": [
+      "scripts/tools/bili_clip_frames.py"
+    ],
+    "bvids": [
+      "BV1LLUUzTEpy",
+      "BV1c1UUz2EAz",
+      "BV1K1UXzAEXA"
+    ],
+    "path": "404-众秘探奇/4045809.md"
   },
   {
     "id": "4043216",

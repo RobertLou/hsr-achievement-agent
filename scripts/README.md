@@ -15,7 +15,7 @@
   - **`walk_until_text:<目标>[|exclude:<排除词>][,maxMs][,key]`**：命中 `F` 提示后短暂刹车并用 RapidOCR 识别文字；命中目标即停，命中排除词（如 `旁听`）自动继续。
   - **`turn_to:<角度>[,tol]`**：结合 `observe.py` 与本地 `calibration.json` 闭环转向目标罗盘角度（0=北, 90=东, 180=南, 270=西）。
   - **`click_text:<关键词>[|region:x1,y1,x2,y2][|exclude:排除词][|pick:best|bottom|top|left|right|first|last][|optional]`**：用本机 RapidOCR 直接定位按钮文字中心并点击（支持 `/` 多候选回退与硬红线防护，杜绝看压缩图猜坐标点偏重试）。
-  - **高频复合动作**：支持 `click_at:` / `click_img:` / `click_text:` / `drag:` / `scroll:<delta>,x,y` / `skill` / `skip` / `teleport_btn` / `open_achievements` 等。
+  - **高频复合动作**：支持 `click_at:` / `click_img:` / `click_text:` / `drag:` / `hold_pulse:<长按键>,<脉冲键>[,次数][,间隔ms][,脉宽ms][,前导ms]` / `scroll:<delta>,x,y` / `skill` / `skip` / `teleport_btn` / `open_achievements` 等。
   - **`--observe` / `--save-observe`**：命令序列执行完一步附带 `observe.py` 同款 JSON（及可选 45–55 KB 紧凑拼图）。
 - **用法示例**：
   ```powershell
@@ -33,6 +33,9 @@
 
   # 组合动作 + 保存 45-55 KB 紧凑拼图供视觉确认
   python scripts/nav_ctrl.py turn_deg:45 sprint:2000 --save-observe
+
+  # 2D 竖井持续按住 D 贴墙 + 每 480ms 脉冲空格 10 次（不断流无限蹬墙跳）
+  python scripts/nav_ctrl.py hold_pulse:d,space,10,480,100
   ```
 
 ### 2. `observe.py` + `f_template.json`（轻量视觉感知与紧凑双视图拼图）
@@ -98,10 +101,11 @@
 
 ---
 
-## 二、通用基础与跨任务助手（`scripts/tools/`，9 个）
+## 二、通用基础与跨任务助手（`scripts/tools/`，10 个）
 
 | 脚本 | 用途 |
 | --- | --- |
+| `bili_clip_frames.py` | **B 站局部高帧率（1–3fps）抽帧拼图器**：对 `bili-guide.mjs`（5s/帧雪碧图）看不清的毫秒级卡点区间下载并缓存 360p 流（支持断点续传），按指定 `--start`/`--end`/`--step`/`--count` 输出带时间戳的高密拼图，用于速破 2D 蹬墙/机关/开箱判定 |
 | `teleport.py` | **全图通用 OCR + 视觉校验地图传送器**：支持 `--planet`/`--map`/`--floor`/`--anchor`/`--list-anchors`/`--dry-run`；自动进 `M`/切星轨航图/滚动 OCR 选子地图/切楼层，检测实心亮白界域锚点、处理重叠图标弹窗，强制右侧面板 OCR 核验锚点名称一致后再点「传送」，并沉淀本地轻量提示缓存 `cache/teleport_cache.json` |
 | `win_capture.py` | 高速 Win32 GDI `BitBlt` DPI 感知截屏与前台窗口/管理员检测基础模块 |
 | `template_fsm.py` | 45 行级 OCR 微状态机开发参考模板（复制到 `scripts/tasks/` 即可快速定制） |

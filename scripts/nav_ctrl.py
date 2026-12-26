@@ -233,6 +233,49 @@ def key_hold(combo: str, hold_ms: int = 80):
         release_keys(vks)
 
 
+def hold_pulse_key(
+    hold_combo: str,
+    pulse_combo: str,
+    count: int = 6,
+    interval_ms: int = 480,
+    pulse_ms: int = 100,
+    lead_ms: int = 120,
+) -> dict:
+    """Hold hold_combo continuously while pulsing pulse_combo without releasing hold_combo.
+
+    Designed for 2D platformer mechanics like infinite `<<<` wall-kick climbing where
+    releasing the directional key between tokens breaks wall contact.
+    """
+    hold_vks = parse_combo(hold_combo)
+    pulse_vks = parse_combo(pulse_combo)
+    pulses_done = 0
+    press_keys(hold_vks)
+    try:
+        if lead_ms > 0:
+            time.sleep(lead_ms / 1000.0)
+        for i in range(max(1, count)):
+            ensure_game_foreground()
+            press_keys(pulse_vks)
+            try:
+                time.sleep(max(20, pulse_ms) / 1000.0)
+            finally:
+                release_keys(pulse_vks)
+            pulses_done += 1
+            if i + 1 < count and interval_ms > 0:
+                time.sleep(interval_ms / 1000.0)
+    finally:
+        release_keys(pulse_vks)
+        release_keys(hold_vks)
+    return {
+        "hold": hold_combo,
+        "pulse": pulse_combo,
+        "pulses": pulses_done,
+        "interval_ms": interval_ms,
+        "pulse_ms": pulse_ms,
+        "lead_ms": lead_ms,
+    }
+
+
 def click_at(x: int, y: int, btn: str = "left", hold_ms: int = 60):
     ix, iy = int(x), int(y)
     # Use SetCursorPos + 1px relative wiggle + SetCursorPos:
@@ -958,6 +1001,20 @@ def main():
                 ms = int(a[1]) if len(a) > 1 and a[1].strip() else 80
                 key_hold(k, ms)
                 events.append({"op": "key", "key": k, "ms": ms})
+
+            elif op == "hold_pulse":
+                # Format: hold_pulse:<hold_key>,<pulse_key>[,count][,interval_ms][,pulse_ms][,lead_ms]
+                a = arg.split(",")
+                if len(a) < 2:
+                    raise NavError("hold_pulse requires at least <hold_key>,<pulse_key>")
+                hk = a[0].strip()
+                pk = a[1].strip()
+                cnt = int(a[2]) if len(a) > 2 and a[2].strip() else 6
+                iv_ms = int(a[3]) if len(a) > 3 and a[3].strip() else 480
+                p_ms = int(a[4]) if len(a) > 4 and a[4].strip() else 100
+                l_ms = int(a[5]) if len(a) > 5 and a[5].strip() else 120
+                res = hold_pulse_key(hk, pk, count=cnt, interval_ms=iv_ms, pulse_ms=p_ms, lead_ms=l_ms)
+                events.append({"op": "hold_pulse", **res})
 
             elif op == "skill":
                 gap = int(arg) if arg and arg.strip() else 240
