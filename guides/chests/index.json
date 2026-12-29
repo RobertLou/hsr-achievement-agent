@@ -1,0 +1,23 @@
+[
+  {
+    "planet": "06-二相乐园",
+    "map": "千星城 · 异容所",
+    "version": "4.8",
+    "chests_total": 23,
+    "extra_collectibles": [
+      "「战狸品」 x3"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/tools/jump2d_step.py",
+      "scripts/tools/bili_clip_frames.py"
+    ],
+    "bvids": [
+      "BV1LLUUzTEpy",
+      "BV1c1UUz2EAz",
+      "BV1K1UXzAEXA"
+    ],
+    "path": "06-二相乐园/异容所.md"
+  }
+]

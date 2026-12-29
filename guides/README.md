@@ -7,7 +7,7 @@
 | 模块目录 | 覆盖功能域 | 组织方式 | 入口与索引 |
 | --- | --- | --- | --- |
 | **`achievement/`** | 全系列成就查漏补缺 | `<官方系列ID>-<官方系列名>/<7位成就ID>.md` + `L1–L4` 难度分级 | [achievement/README.md](achievement/README.md) · [achievement/index.json](achievement/index.json) |
-| **`chests/`** | 各星球与地图战利品 / 宝箱全收集 | `<星球目录>/<地图名>.md`（按楼层、锚点与分段路线组织） | [chests/README.md](chests/README.md) |
+| **`chests/`** | 各星球与地图战利品 / 宝箱全收集 | `<星球目录>/<地图名>.md` + 星球 `_overview.md`（按锚点与分段路线组织） | [chests/README.md](chests/README.md) · [chests/index.json](chests/index.json) |
 
 > 后续扩展其他游戏功能（如常驻玩法、高难副本、活动小游戏、日常养成等）时，可直接在 `guides/` 下平级新增对应功能目录并在此表登记。
 

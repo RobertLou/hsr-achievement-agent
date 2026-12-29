@@ -10,6 +10,7 @@ scripts/calibration.json
 config.local.json
 .env
 *cookie*.txt
+.privacy-patterns
 
 # Python & OS artifacts
 __pycache__/

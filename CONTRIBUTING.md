@@ -35,10 +35,10 @@
 ## 三、提 PR 标准流程（3 步）
 
 1. **编写或更新内容**：
-   - 按上表复制对应模板填写内容（新增宝箱地图请同时在 [guides/chests/README.md](guides/chests/README.md) 清单表中登记）。
+   - 按上表复制对应模板填写内容（新增宝箱地图**无需手工编辑** `guides/chests/README.md` 清单表，下面第 2 步会自动同步，彻底避免多人 PR 合并冲突）。
 2. **运行本地自动校验（零第三方依赖）**：
    ```powershell
-   # 校验成就卡片、宝箱攻略、零隐私污染与全仓相对链接，并自动重建索引
+   # 校验成就卡片、宝箱攻略、零隐私污染与全仓相对链接，并自动重建 achievement/ 与 chests/ 索引及清单表
    python scripts/validate_guides.py --rebuild-index
 
    # 确认成就同步脚本扫描正常（Node.js 20+）

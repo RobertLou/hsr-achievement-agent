@@ -43,6 +43,6 @@ bvids: [] # 建议至少 3 个交叉核对的 B 站一条龙全收集 BV 号
 
 <!--
 保存位置：guides/chests/<星球目录>/<子地图名>.md
-完成后请在 guides/chests/README.md 登记，并运行 python scripts/validate_guides.py 检查零隐私污染。
+完成后请运行 python scripts/validate_guides.py --rebuild-index 自动同步 guides/chests/index.json、README.md 清单表并检查零隐私污染与断链。
 严禁写入个人 UID、昵称、本机路径、日期日志或个人完成勾选（✅ 已完成）。
 -->

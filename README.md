@@ -1,6 +1,6 @@
-# HSR Achievement Agent（星穹铁道成就自动查漏与执行工具箱）
+# HSR Achievement Agent（星穹铁道全功能 AI Agent 与攻略工具箱）
 
-面向 AI Agent 的《崩坏：星穹铁道》成就查漏补缺、攻略交叉核对与 Windows 实机自动执行框架。
+面向 AI Agent 的《崩坏：星穹铁道》**全功能自动化与结构化攻略框架**（从全系列成就查漏补缺起步，持续扩展至大世界寻箱、模拟宇宙、活动小游戏与日常托管）。
 
 - **四层解耦架构**：将「个人成就账本（本地忽略）」「公共单成就攻略卡片库」「低延迟视觉感知与 Win32 控键引擎」「主控 / 短生命周期子 Agent 执行协议」彻底分层。
 - **低上下文 / 低延迟操控**：以纯 JSON 状态观测（小地图朝向、光流位移、RapidOCR `F` 提示、战斗 HUD 满能量判定、成就弹窗自动抓拍）取代高频高清截图，将单步响应压缩至毫秒级。
@@ -27,12 +27,26 @@
    - 无需浏览器子代理、无需 `ffmpeg` / `yt-dlp`；通过 WBI 搜索 + 官方 `480×270` 雪碧图 + 前 15 条热评（含嵌套回复），2–5 秒生成 3 位独立 UP 主带时间戳的关键帧拼图。
 2. **零冷启动 Python 实机控制与感知引擎（`scripts/nav_ctrl.py` + `scripts/observe.py`）**
    - Win32 硬件扫描码键鼠 + `SetProcessDPIAware()` + 精确前台窗口锁；支持 `turn_to:` 闭环转向、疾跑光流防卡墙、`walk_until_text:` / `click_text:` 本地 RapidOCR 刹车与点击、战斗 HUD 满大招判定及成就弹窗自动抓拍。
-3. **通用助手 + 2D 冻结单步 + 专项状态机（`scripts/loop_runner.py` + `tools/` + `tasks/`）**
+3. **通用助手 + 2D 冻结单步 + 本地闭环寻箱 + 专项状态机（`scripts/loop_runner.py` + `tools/` + `tasks/`）**
    - `tools/jump2d_step.py`：**实时 2D 跳跳乐转回合制**（`Esc` 解冻 → 毫秒按键 → 无遮挡抓帧叠网格 → 15ms 后重冻结），消除大模型思考延迟。
-   - 9 个跨任务通用助手（全图传送 `teleport.py`、3D 机巧鸟 `bird_pilot.py`、支援猎手 `support_hunter.py`、选人扫描 `pick_cells.py`、模拟宇宙跑房 `su_room_runner.py` 等）+ 21 个单成就/小游戏专项脚本。
+   - `tools/minimap_planner.py` + `tools/chest_hunter.py`：**（实验性）零离线地图资产的小地图局部 A\* 寻路与闭环 3D 寻箱器**（`M` 地图三视角全扫 + 大黑塔同层宝箱追踪 + 遇异层/门锁自动留图交回 LLM）。
+   - **13 个**跨任务通用助手（全图传送 `teleport.py`、3D 机巧鸟 `bird_pilot.py`、支援猎手 `support_hunter.py`、选人扫描 `pick_cells.py`、模拟宇宙跑房 `su_room_runner.py`、局部视频高密抽帧 `bili_clip_frames.py` 等）+ **22 个**单成就/小游戏专项脚本。
 4. **多模块攻略知识库 + 难度分级与实机验证 + SRE 自进化闭环**
-   - `guides/` 按功能域模块化组织：`guides/achievement/` 采用 **「官方大类目录 + 一成就一 Markdown 卡片 + `L1–L4` 难度分级 + `verified` 实机验证态 + 关联脚本直链」** 结构（附 `guides/achievement/index.json` 与 `scripts/validate_guides.py --rebuild-index` 自动校验）；`guides/chests/` 沉淀各星球/地图战利品与宝箱全收集路线。
-   - `progress/` 默认 `.gitignore` 隔离个人账号数据；`AGENTS.md` 与 `docs/sre-principles.md` 内置「2-Strike 硬熔断、可观测性诊断与自我反思闭环」。
+   - `guides/` 按功能域模块化组织：`guides/achievement/` 采用 **「官方大类目录 + 一成就一 Markdown 卡片 + `L1–L4` 难度分级 + `verified` 实机验证态 + 关联脚本直链」** 结构；`guides/chests/` 按星球组织战利品与宝箱全收集路线（附 `index.json` 与 `scripts/validate_guides.py --rebuild-index` 自动校验和清单重建）。
+   - `progress/` 默认 `.gitignore` 隔离个人账号数据；`AGENTS.md` 与 `docs/sre-principles.md` 内置「2-Strike 硬熔断、可观测性诊断与自我反思闭环」；GitHub Actions 自动守门校验所有社区 PR。
+
+---
+
+## 功能覆盖路线图（向星铁全功能演进）
+
+| 游戏功能模块 | 当前状态 | 对应攻略库 / 核心脚本 |
+| --- | :---: | --- |
+| **全系列成就查漏补缺** | ✅ 主力成熟 | `guides/achievement/`（140 张卡片）· `sync_achievements.mjs` · `bili-guide.mjs` |
+| **大世界宝箱 / 战利品全收集** | 🚧 持续共建中 | `guides/chests/`（六大星球目录 + `_overview.md`）· `chest_hunter.py` · `minimap_planner.py` |
+| **模拟宇宙（黄金与机械 / 不可知域 / 蝗灾）** | ✅ 半自动可用 | `tools/su_room_runner.py` · `tools/su_ud_overwrite.py` |
+| **高难小游戏 / 联动塔防 / 2D 跳跳乐** | ✅ 专项覆盖 | `tools/jump2d_step.py` · `tools/bird_pilot.py` · `tasks/bangboo_td.py` · `tasks/hanu_wars_auto.py` 等 |
+| **日常委托 / 实训 / 授权自然体力托管** | ✅ 规则落地 | `progress/daily-plan.md`（模板见 `templates/daily-plan.md`，严守 0 动后备体力红线） |
+| **多分辨率自适应 & 云·星穹铁道后端** | 📋 规划中 | 归一化坐标迁移 + 无头浏览器后端 |
 
 ---
 
@@ -65,14 +79,16 @@ hsr-achievement-agent/
 │   │   ├── 408-瞬息欢愉/
 │   │   └── 409-果壳中的宇宙/
 │   └── chests/                  # 各星球/地图宝箱与战利品全收集攻略库
-│       └── README.md            # 寻箱通用方法论、目录规范与全图索引
-├── scripts/                     # 感知、控键、采集、同步与专项自动化（40 个脚本）
+│       ├── README.md            # 跨星球 4 步高速寻箱 SOP 与自动生成的全图清单
+│       ├── index.json           # 机器可读宝箱地图索引（自动生成）
+│       └── 01-空间站黑塔 ~ 06-二相乐园/  # 星球 _overview.md + <子地图名>.md
+├── scripts/                     # 感知、控键、采集、同步与专项自动化（45 个脚本）
 │   ├── README.md                # 全量脚本清单与用法详解
 │   ├── nav_ctrl.py / observe.py / loop_runner.py / hsr_ctrl.ps1 / calibrate.ps1
 │   ├── config_loader.py / bili-guide.mjs / crop-storyboard.py / sync_achievements.mjs / validate_guides.py
-│   ├── tools/                   # 9 个底层与跨任务通用助手
-│   └── tasks/                   # 21 个单成就/小游戏专项自动化脚本
-├── templates/                   # 空白复用模板（guide-card / status / daily-plan / session-log / retrospectives）
+│   ├── tools/                   # 13 个底层与跨任务通用助手（含 chest_hunter / minimap_planner / teleport 等）
+│   └── tasks/                   # 22 个单成就/小游戏专项自动化脚本
+├── templates/                   # 空白复用模板（guide-card / chest-map-guide / status / daily-plan / session-log / retrospectives）
 ├── progress/                    # 个人进度与会话日志（默认 gitignore，仅提交 README.md）
 └── cache/                       # 运行期截图与 B 站缓存（默认 gitignore）
 ```

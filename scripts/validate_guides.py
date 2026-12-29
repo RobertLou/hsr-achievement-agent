@@ -74,15 +74,31 @@ CHEST_REQUIRED_KEYS = (
 )
 
 FORBIDDEN_PATTERNS = [
-    (r"100261265", "个人 UID"),
-    (r"\bAnya\b", "个人昵称"),
+    (r"(?:UID|uid)\s*[:：]?\s*`?\d{9}`?", "个人 UID"),
     (r"BaiduSyncdisk", "本机网盘路径"),
-    (r"D:\\Game", "本机游戏绝对路径"),
-    (r"C:\\Users", "本机用户绝对路径"),
+    (r"[A-Za-z]:\\Game", "本机游戏绝对路径"),
+    (r"[A-Za-z]:\\Users", "本机用户绝对路径"),
     (r"202\d-\d\d-\d\d", "会话日期记录"),
     (r"✅\s*已完成", "个人完成态勾选"),
     (r"\[x\]", "个人完成勾选框"),
 ]
+
+PRIVACY_PATTERNS_FILE = ROOT / ".privacy-patterns"
+_EXTRA_FORBIDDEN_CACHE: list[tuple[str, str]] | None = None
+
+
+def _load_extra_forbidden() -> list[tuple[str, str]]:
+    """Optionally load personal sensitive regexes from gitignored .privacy-patterns."""
+    global _EXTRA_FORBIDDEN_CACHE
+    if _EXTRA_FORBIDDEN_CACHE is None:
+        items: list[tuple[str, str]] = []
+        if PRIVACY_PATTERNS_FILE.exists():
+            for raw in PRIVACY_PATTERNS_FILE.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if line and not line.startswith("#"):
+                    items.append((line, "本地自定义敏感词"))
+        _EXTRA_FORBIDDEN_CACHE = items
+    return _EXTRA_FORBIDDEN_CACHE
 
 LEGACY_FLAT_GUIDES = [
     "erxiang-misc.md",
@@ -159,7 +175,7 @@ def parse_frontmatter(text: str) -> tuple[dict | None, str, list[str]]:
 
 def check_forbidden(rel_label: str, text: str) -> list[str]:
     errs: list[str] = []
-    for pat, label in FORBIDDEN_PATTERNS:
+    for pat, label in list(FORBIDDEN_PATTERNS) + _load_extra_forbidden():
         m = re.search(pat, text)
         if m:
             errs.append(f"{rel_label}: 包含禁止内容（{label}: `{m.group(0)}`）")
@@ -188,17 +204,63 @@ def check_relative_links(md_path: pathlib.Path, rel_label: str, text: str) -> li
     return errs
 
 
-def validate_chests(errors: list[str], warnings: list[str]) -> int:
-    chest_guides_count = 0
+CHESTS_TABLE_START = "<!-- CHESTS-TABLE-START -->"
+CHESTS_TABLE_END = "<!-- CHESTS-TABLE-END -->"
+
+
+def render_chests_table(chest_entries: list[dict]) -> str:
+    lines = [
+        "| 星球 / 区域 | 星球通用知识 | 子地图 | 战利品总数 | 特殊收集物 | 验证状态 | 攻略文档 |",
+        "| --- | --- | --- | :---: | --- | :---: | --- |",
+    ]
+    if not chest_entries:
+        lines.append("| — | — | 待补充 | — | — | — | — |")
+    else:
+        for e in chest_entries:
+            planet = e["planet"]
+            ov_path = CHESTS_DIR / planet / "_overview.md"
+            ov_cell = f"[_overview.md]({planet}/_overview.md)" if ov_path.exists() else "—"
+            extra_list = e.get("extra_collectibles") or []
+            extra_cell = "、".join(extra_list) if extra_list else "—"
+            ver = "✅ 实机验证通关" if e.get("verified") else "🟡 视频核对"
+            fname = e["path"].split("/")[-1]
+            lines.append(
+                f"| `{planet}` | {ov_cell} | {e['map']} | `{e['chests_total']}` | {extra_cell} | {ver} | [{fname}]({e['path']}) |"
+            )
+    return "\n".join(lines)
+
+
+def sync_chests_readme_table(chest_entries: list[dict]) -> bool:
+    readme_p = CHESTS_DIR / "README.md"
+    if not readme_p.exists():
+        return False
+    text = readme_p.read_text(encoding="utf-8")
+    if CHESTS_TABLE_START not in text or CHESTS_TABLE_END not in text:
+        return False
+    table_md = render_chests_table(chest_entries)
+    new_text = re.sub(
+        re.escape(CHESTS_TABLE_START) + r"[\s\S]*?" + re.escape(CHESTS_TABLE_END),
+        f"{CHESTS_TABLE_START}\n{table_md}\n{CHESTS_TABLE_END}",
+        text,
+        count=1,
+    )
+    if new_text != text:
+        readme_p.write_text(new_text, encoding="utf-8")
+        return True
+    return False
+
+
+def validate_chests(errors: list[str], warnings: list[str]) -> list[dict]:
+    chest_entries: list[dict] = []
     if not CHESTS_DIR.exists():
-        return 0
+        return chest_entries
 
     for root_md in sorted(CHESTS_DIR.glob("*.md")):
         crel = root_md.relative_to(GUIDES_ROOT).as_posix()
         text = root_md.read_text(encoding="utf-8")
         errors.extend(check_forbidden(crel, text))
-        errors.extend(check_relative_links(root_md, crel, text))
         if root_md.name != "README.md":
+            errors.extend(check_relative_links(root_md, crel, text))
             errors.append(
                 f"{crel}: guides/chests/ 根目录不允许放置散落地图攻略，请归类到 `<编号>-<星球名>/<子地图名>.md`"
             )
@@ -219,7 +281,6 @@ def validate_chests(errors: list[str], warnings: list[str]) -> int:
                     errors.append(f"{crel}: 星球通用说明内容过短")
                 continue
 
-            chest_guides_count += 1
             meta, body, fm_errors = parse_frontmatter(text)
             for fe in fm_errors:
                 errors.append(f"{crel}: {fe}")
@@ -232,12 +293,14 @@ def validate_chests(errors: list[str], warnings: list[str]) -> int:
 
             planet = str(meta.get("planet", "")).strip()
             map_name = str(meta.get("map", "")).strip()
+            version = str(meta.get("version", "")).strip()
             chests_total = meta.get("chests_total")
             verified = meta.get("verified")
             scripts = meta.get("scripts", [])
             bvids = meta.get("bvids", [])
             extra = meta.get("extra_collectibles", [])
 
+            ct_int = 0
             if planet != pdir.name:
                 errors.append(f"{crel}: frontmatter planet `{planet}` 应与目录名 `{pdir.name}` 一致")
             if not map_name:
@@ -269,7 +332,22 @@ def validate_chests(errors: list[str], warnings: list[str]) -> int:
             if not body.startswith("# "):
                 errors.append(f"{crel}: 正文应以 `# <标题>` 开头")
 
-    return chest_guides_count
+            chest_entries.append(
+                {
+                    "planet": planet,
+                    "map": map_name,
+                    "version": version,
+                    "chests_total": ct_int,
+                    "extra_collectibles": [str(x) for x in extra] if isinstance(extra, list) else [],
+                    "verified": bool(verified),
+                    "scripts": list(scripts) if isinstance(scripts, list) else [],
+                    "bvids": list(bvids) if isinstance(bvids, list) else [],
+                    "path": f"{pdir.name}/{cmd.name}",
+                }
+            )
+
+    chest_entries.sort(key=lambda e: (e["planet"], e["path"]))
+    return chest_entries
 
 
 def build_index_entries(cards: list[dict]) -> list[dict]:
@@ -387,13 +465,13 @@ def validate_all(rebuild_index: bool = False) -> int:
         print("ERROR: guides/achievement/ directory not found", file=sys.stderr)
         return 1
 
-    # Check top-level guides/README.md and guides/chests/
+    # Check top-level guides/README.md (forbidden check first; link check runs after rebuild)
     top_readme = GUIDES_ROOT / "README.md"
     if top_readme.exists():
         top_text = top_readme.read_text(encoding="utf-8")
         errors.extend(check_forbidden("guides/README.md", top_text))
-        errors.extend(check_relative_links(top_readme, "guides/README.md", top_text))
-    chest_guides_count = validate_chests(errors, warnings)
+    chest_entries = validate_chests(errors, warnings)
+    chest_guides_count = len(chest_entries)
 
     # Reject stray root-level .md files in guides/achievement/ other than README.md
     for root_md in sorted(GUIDES_DIR.glob("*.md")):
@@ -516,10 +594,17 @@ def validate_all(rebuild_index: bool = False) -> int:
     entries = build_index_entries(cards)
     index_path = GUIDES_DIR / "index.json"
     readme_path = GUIDES_DIR / "README.md"
+    chests_index_path = CHESTS_DIR / "index.json"
 
     if rebuild_index:
         index_path.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         readme_path.write_text(render_guides_readme(entries), encoding="utf-8")
+        if CHESTS_DIR.exists():
+            chests_index_path.write_text(
+                json.dumps(chest_entries, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            sync_chests_readme_table(chest_entries)
     else:
         if not index_path.exists():
             errors.append("guides/achievement/index.json 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
@@ -536,6 +621,30 @@ def validate_all(rebuild_index: bool = False) -> int:
             errors.extend(check_relative_links(readme_path, "achievement/README.md", rtext))
         else:
             errors.append("guides/achievement/README.md 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
+
+        if CHESTS_DIR.exists():
+            if not chests_index_path.exists():
+                errors.append("guides/chests/index.json 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
+            else:
+                try:
+                    cur_chests = json.loads(chests_index_path.read_text(encoding="utf-8"))
+                    if cur_chests != chest_entries:
+                        errors.append("guides/chests/index.json 与当前宝箱攻略不一致，请运行 `python scripts/validate_guides.py --rebuild-index`")
+                except json.JSONDecodeError as exc:
+                    errors.append(f"guides/chests/index.json 解析失败: {exc}")
+
+    # Verify links in top-level & chests README after index files have been generated
+    if top_readme.exists():
+        errors.extend(check_relative_links(top_readme, "guides/README.md", top_readme.read_text(encoding="utf-8")))
+    chests_readme_path = CHESTS_DIR / "README.md"
+    if chests_readme_path.exists():
+        errors.extend(
+            check_relative_links(
+                chests_readme_path,
+                "chests/README.md",
+                chests_readme_path.read_text(encoding="utf-8"),
+            )
+        )
 
     diff_counts = Counter(e["difficulty"] for e in entries)
     series_counts = Counter(f"{e['series_id']}-{e['series']}" for e in entries)

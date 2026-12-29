@@ -27,8 +27,8 @@ flowchart TD
 - **职责**：将互联网碎片攻略沉淀为「Agent 可直接照跑」的无状态结构化卡片。
 - **核心约束**：
   - **成就库（`guides/achievement/`）**：按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片（`guides/achievement/<系列ID>-<官方系列名>/<成就ID>.md`），YAML 统一标注 `difficulty`（`L1-简单`~`L4-特殊受限`）、`verified`（实机验证状态）与 `scripts`（关联自动化脚本）。
-  - **宝箱库（`guides/chests/`）**：按星球与子地图组织战利品/宝箱全收集路线（`guides/chests/<星球目录>/<地图名>.md`），便于后续平滑扩展至星铁全功能覆盖。
-  - 通过 `node scripts/bili-guide.mjs "<关键词>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证；新增或修改卡片后运行 `python scripts/validate_guides.py --rebuild-index` 自动校验格式并同步 `guides/achievement/index.json` 与 `guides/achievement/README.md`。
+  - **宝箱库（`guides/chests/`）**：按星球与子地图组织战利品/宝箱全收集路线（`guides/chests/<星球目录>/<地图名>.md` + 星球 `_overview.md` + 自动生成的 `guides/chests/index.json`），便于平滑扩展至星铁全功能覆盖。
+  - 通过 `node scripts/bili-guide.mjs "<关键词>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证；新增或修改卡片后运行 `python scripts/validate_guides.py --rebuild-index` 自动校验格式、断链与隐私并同步 `achievement/` 与 `chests/` 的索引和 README。
 
 ### 3. 低延迟感知与执行控制层（`scripts/`）
 - **核心引擎**：`nav_ctrl.py` + `observe.py`（Win32 硬件扫描码键鼠、`SetProcessDPIAware()`、精确前台窗口锁、纯 JSON 感知与 `~45–55 KB` 紧凑拼图）；`hsr_ctrl.ps1` 仅作兜底。
@@ -59,6 +59,6 @@ flowchart LR
 | `bili-guide.mjs` + `crop-storyboard.py` | ✅ 已落地 | 3 视频交叉核对从近 2 小时压缩到 **2–5 秒**，零浏览器开销 |
 | 阶段 1：主控 / `flash` 子 Agent 分层 + 弹性收尾缓冲 | ✅ 已落地 | 隔离实时跑图截图上下文，防止主对话膨胀与差 1 步冷启动交棒税 |
 | 阶段 2：`nav_ctrl.py` + `observe.py` + `tools/*` + `tasks/*` | ✅ 已落地 | `<20ms` 零冷启动控键、光流防卡墙、OCR 过滤与点击、战斗 HUD 零延迟感知、2D 冻结单步、全图自动传送 |
-| `validate_guides.py` + `sync_achievements.mjs` + SRE 准则 | ✅ 已落地 | 132 张单成就卡片自动校验、难度优先匹配、2-Strike 硬熔断与失败诊断快照 |
-| 阶段 3：小地图北向位姿估计 `(x, y, θ)` + A\* 本地寻路 | 📋 规划中 | 大地图通行掩码缓存 + `10–20Hz` 航点闭环跟踪，仅起点/终点交互介入大模型 |
-| 多分辨率归一化坐标 & 云·星穹铁道无头浏览器后端 | 📋 规划中 | 解除 `2560×1440` 分辨率绑定与本地全屏前台独占限制 |
+| `validate_guides.py` + `sync_achievements.mjs` + GitHub CI | ✅ 已落地 | 140 张成就卡片 + 宝箱攻略自动校验、零隐私扫描、断链检查与索引同步 |
+| 阶段 3（初版）：小地图局部 A\* 寻路 + 闭环寻箱（`minimap_planner.py` + `chest_hunter.py`） | 🧪 实验性 | 零离线地图资产，~37ms 提取当前平层可通行区域并绕墙直奔同层大黑塔宝箱，减少 LLM 走格子开销 |
+| 阶段 3（进阶）：全图大地图锚点拓扑 + 多分辨率归一化坐标 & 云·星穹铁道后端 | 📋 规划中 | 解除 `2560×1440` 分辨率绑定与本地全屏前台独占限制 |

@@ -59,8 +59,10 @@ guides/chests/
 
 ## 星球通用机制与已收录地图清单
 
-> 新增地图文件请基于 [templates/chest-map-guide.md](../../templates/chest-map-guide.md) 编写，并在此表按星球顺序登记。
+> 新增地图文件请基于 [templates/chest-map-guide.md](../../templates/chest-map-guide.md) 编写，随后运行 `python scripts/validate_guides.py --rebuild-index` 即可自动同步 [index.json](index.json) 与下方清单表（无需手工改表，减少多人 PR 合并冲突）。
 
+<!-- CHESTS-TABLE-START -->
 | 星球 / 区域 | 星球通用知识 | 子地图 | 战利品总数 | 特殊收集物 | 验证状态 | 攻略文档 |
 | --- | --- | --- | :---: | --- | :---: | --- |
-| `06-二相乐园` | [_overview.md](06-二相乐园/_overview.md) | 千星城 · 异容所 | `23` | 「战狸品」 `×3`（面板合计 `26/26`） | ✅ 实机验证通关 | [异容所.md](06-二相乐园/异容所.md) |
+| `06-二相乐园` | [_overview.md](06-二相乐园/_overview.md) | 千星城 · 异容所 | `23` | 「战狸品」 x3 | ✅ 实机验证通关 | [异容所.md](06-二相乐园/异容所.md) |
+<!-- CHESTS-TABLE-END -->

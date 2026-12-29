@@ -28,8 +28,8 @@
 ## 提交前自检（必勾）
 
 - [ ] 严格基于对应模板编写（[templates/guide-card.md](templates/guide-card.md) / [templates/chest-map-guide.md](templates/chest-map-guide.md)）
-- [ ] 成就卡片修改后已运行 `python scripts/validate_guides.py --rebuild-index` 同步 `index.json` 与 `README.md`
-- [ ] 地图宝箱新增/修改后已在 `guides/chests/README.md` 登记，且本星球通用机制已归入对应 `<星球目录>/_overview.md`
+- [ ] 新增 / 修改成就或宝箱攻略后，已运行 `python scripts/validate_guides.py --rebuild-index` 自动同步 `index.json` 与 `README.md` 清单表
+- [ ] 星球专属寻箱机制已归入对应 `guides/chests/<星球目录>/_overview.md`（不重复粘贴到每张单图）
 - [ ] 已运行 `python scripts/validate_guides.py` 确认 `ok: true`（0 errors、0 断链）
 - [ ] 确认**未包含任何个人隐私与账号状态**（无 UID、昵称、本机路径、Cookie、日期流水账或个人完成勾选）
 - [ ] 若涉及脚本改动，已确保保留前台窗口锁与安全红线（0 领成就星琼 / 0 动后备开拓力与燃料 / 0 改遗器光锥），并同步登记到 `scripts/README.md`
