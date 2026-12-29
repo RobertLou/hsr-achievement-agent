@@ -21,7 +21,7 @@
 3. 需借支援角色时用 `scripts/tools/support_hunter.py`，编队防认错头像时用 `scripts/tools/pick_cells.py`。
 
 ## Step 4：分层实机执行与止损（Execution）
-1. **单线派发轻量执行子 Agent**：同一时刻仅保留 1 个 `flash` 子 Agent（严格按 [subagent-executor-spec.md](subagent-executor-spec.md) 的分级步数预算 + `+4` 步弹性收尾协议执行），结束后仅回传简洁文字战报。
+1. **单线派发轻量执行子 Agent + 10 分钟巡检**：同一时刻仅保留 1 个 `flash` 子 Agent（严格按 [subagent-executor-spec.md](subagent-executor-spec.md) 的分级步数预算 + `+4` 步弹性收尾协议执行）；派发后主 Agent 同步挂 **10 分钟巡检看门狗**（提前结束自动取消，到点仍在跑则巡检简报、卡死/超预算则强制催停交棒），结束后仅回传简洁文字战报。
 2. **工具下沉**：跨图传送用 `tools/teleport.py`、2D 跳跃用 `tools/jump2d_step.py`、3D 机巧鸟用 `tools/bird_pilot.py`、模拟宇宙跑房用 `tools/su_room_runner.py`、长回合战斗/对话用 `loop_runner.py` 或专项 `tasks/*` 脚本。
 3. **2-Strike 硬熔断**：同一卡点连续 2 棒无进展立刻停棒进入 RCA（补查视频帧 / 诊断图 / 离线复现），修完根因再原地接力打穿。
 

@@ -38,6 +38,7 @@
 - **主控与跑图执行严格分层**（详见 [docs/architecture.md](docs/architecture.md) 与 [docs/subagent-executor-spec.md](docs/subagent-executor-spec.md)）：
   - **主 Agent**：只负责读/写 `guides/`、`progress/`、排期、派发任务、根因复盘与验收落盘；**禁止在主对话中反复 `read_file` 读取实时跑图截图（`cache/observe/latest.jpg`）**。
   - **执行子 Agent（`Model: "flash"`，短生命周期）**：同一时刻最多仅有 **1** 个实机执行子 Agent 在线（防抢窗口）；结束后仅向主 Agent 回报简洁文字结果并释放截图上下文。
+  - **10 分钟看门狗巡检**：派发实机子 Agent 时，主 Agent 须同步挂一个 **10 分钟（600s）巡检定时器**（绑定子 Agent ID 提前结束即自动取消）；到点仍在跑则巡检状态并向用户简报，若已卡死或超预算则强制催停交棒（详见 [docs/subagent-executor-spec.md](docs/subagent-executor-spec.md)）。
 - **JSON 优先，非必要不看图**：实机移动首选 `python scripts/nav_ctrl.py ... --observe`，单独观测用 `python scripts/observe.py --json`；仅在岔路口、大地图或选项确认时用 `--save-observe` 读取 `~45–55 KB` 紧凑图。
 - **长会话定期 `/compact`**：若主对话不可避免累积了超过 **20–30 张图片**（如集中核对多组 B 站拼图后），应及时 `/compact` 释放旧图上下文。
 
