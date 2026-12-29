@@ -1681,6 +1681,24 @@
     ]
   },
   {
+    "id": "4073701",
+    "title": "别了，七休日",
+    "series": "战意奔涌",
+    "series_id": "407",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/support_hunter.py",
+      "scripts/tasks/sunday_loop.py"
+    ],
+    "bvids": [
+      "BV13Xz9YyEFQ"
+    ],
+    "path": "407-战意奔涌/4073701.md"
+  },
+  {
     "id": "4073702",
     "title": "是我杀了我？",
     "series": "战意奔涌",
@@ -2190,7 +2208,7 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "script",
     "scripts": [
@@ -2220,7 +2238,7 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "script",
     "scripts": [
