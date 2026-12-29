@@ -38,8 +38,12 @@ from PIL import Image, ImageDraw
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 SCRIPTS_ROOT = SCRIPT_DIR.parent
+REPO_ROOT = SCRIPTS_ROOT.parent
+CHEST_TEMPLATE_PATH = REPO_ROOT / "assets" / "templates" / "minimap_chest.png"
 if str(SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_ROOT))
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
 import observe as obs_mod  # noqa: E402
 
@@ -184,11 +188,12 @@ def extract_walkable_mask(
             "extract_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
 
-    # 4. Partition the circle strictly by waterproof wall borders + non-floor colorful scenery
+    # 4. Partition the circle strictly by waterproof wall borders + non-floor colorful/bright scenery
     fov_mask = _build_fov_cone_mask(heading_deg, half_angle_deg=34.0, max_r=52.0)
-    # Only block unmistakably colorful 3D background outside walls (do not punch holes in walls)
-    colored_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (sat > 82.0)
-    barrier = (~circle_mask) | (wall_seal > 0) | colored_bg
+    # Block colorful 3D scenery and overly bright translucent outside regions (prevents leaks past icon gaps)
+    colored_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (sat > 76.0)
+    bright_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (rr > 18.0) & (gray > max(136.0, floor_gray_med + 48.0))
+    barrier = (~circle_mask) | (wall_seal > 0) | colored_bg | bright_bg
 
     free_u8 = (~barrier).astype(np.uint8)
     num_c, cc_labels = cv2.connectedComponents(free_u8, connectivity=4)
@@ -274,7 +279,7 @@ def extract_walkable_mask(
                 seed_xy = MM_CENTER
 
     # 6. Distance transform: distance from every walkable pixel to nearest wall/barrier
-    wall_only_free = ((wall_seal == 0) & (~colored_bg)).astype(np.uint8)
+    wall_only_free = ((wall_seal == 0) & (~colored_bg) & (~bright_bg)).astype(np.uint8)
     dist_map = cv2.distanceTransform(wall_only_free, cv2.DIST_L2, 5)
     dist_map = np.where(walkable, dist_map, 0.0).astype(np.float32)
 
@@ -297,54 +302,201 @@ def extract_walkable_mask(
     }
 
 
-def detect_gold_markers(mm_rgb: np.ndarray, walkable: np.ndarray) -> list[dict]:
-    """Detect prominent warm-gold/yellow-amber icons on the minimap (e.g., chests / special pins)."""
+def _classify_icon_elevation(mm_rgb: np.ndarray, cx: int, cy: int, half_h: int) -> str:
+    """Check whether a bright white up/down elevation chevron sits just above or below an icon."""
     hsv = cv2.cvtColor(mm_rgb, cv2.COLOR_RGB2HSV)
-    h = hsv[:, :, 0]
-    s = hsv[:, :, 1]
-    v = hsv[:, :, 2]
+    # Bright low-saturation white pixels (elevation arrow ▲ / ▼)
+    white = (hsv[:, :, 2] >= 210) & (hsv[:, :, 1] <= 55)
+    x1, x2 = max(0, cx - 5), min(MM_SIZE, cx + 6)
+    top_y1, top_y2 = max(0, cy - half_h - 6), max(0, cy - half_h)
+    bot_y1, bot_y2 = min(MM_SIZE, cy + half_h + 1), min(MM_SIZE, cy + half_h + 7)
+    top_cnt = int(white[top_y1:top_y2, x1:x2].sum()) if top_y2 > top_y1 else 0
+    bot_cnt = int(white[bot_y1:bot_y2, x1:x2].sum()) if bot_y2 > bot_y1 else 0
+    if top_cnt >= 6 and top_cnt >= bot_cnt + 3:
+        return "above"
+    if bot_cnt >= 6 and bot_cnt >= top_cnt + 3:
+        return "below"
+    return "same"
+
+
+def detect_chest_icons(mm_rgb: np.ndarray, walkable: np.ndarray) -> list[dict]:
+    """Detect Herta-radar / treasure chest icons on the 200x200 minimap with elevation tagging.
+
+    Calibrated against real HSR champagne-gold chest icons (H in 13..26, S in 38..115, V >= 150)
+    with dark outline verification to reject warm 3D wall backgrounds. Also blends in
+    template matching automatically if assets/templates/minimap_chest.png exists.
+    """
+    hsv = cv2.cvtColor(mm_rgb, cv2.COLOR_RGB2HSV)
+    gray = cv2.cvtColor(mm_rgb, cv2.COLOR_RGB2GRAY)
+    h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
     yy, xx = np.mgrid[:MM_SIZE, :MM_SIZE]
     rr = np.hypot(xx - MM_CENTER[0], yy - MM_CENTER[1])
 
-    # Warm gold / amber hues in OpenCV HSV (H in 12..34), medium-high saturation & brightness
-    gold = (rr >= 10) & (rr <= MM_INNER_RADIUS - 3) & (h >= 12) & (h <= 34) & (s >= 90) & (v >= 135)
-    gold_u8 = cv2.morphologyEx(
-        gold.astype(np.uint8) * 255,
-        cv2.MORPH_CLOSE,
-        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)),
+    # Real HSR chest icon fill: warm champagne/gold (H 13..27, S 38..135, V >= 148)
+    champagne = (
+        (rr >= 10)
+        & (rr <= MM_INNER_RADIUS - 3)
+        & (h >= 13)
+        & (h <= 27)
+        & (s >= 38)
+        & (s <= 135)
+        & (v >= 148)
     )
-    num_l, labels, stats, centroids = cv2.connectedComponentsWithStats(gold_u8, connectivity=8)
-    # Dilate walkable slightly so icons sitting right on a room border still count as nearby
-    near_walkable = cv2.dilate(
-        walkable.astype(np.uint8),
-        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)),
-    ) > 0
+    cand_u8 = cv2.morphologyEx(
+        champagne.astype(np.uint8) * 255,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)),
+    )
+    num_l, labels, stats, centroids = cv2.connectedComponentsWithStats(cand_u8, connectivity=8)
+
+    near_walkable = (
+        cv2.dilate(
+            walkable.astype(np.uint8),
+            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)),
+        )
+        > 0
+    )
 
     markers: list[dict] = []
     for lbl in range(1, num_l):
         area = int(stats[lbl, cv2.CC_STAT_AREA])
-        w = int(stats[lbl, cv2.CC_STAT_WIDTH])
-        h_box = int(stats[lbl, cv2.CC_STAT_HEIGHT])
-        if area < 16 or area > 450:
+        bw = int(stats[lbl, cv2.CC_STAT_WIDTH])
+        bh = int(stats[lbl, cv2.CC_STAT_HEIGHT])
+        if area < 14 or area > 260:
             continue
-        if max(w, h_box) > 34:
+        if bw < 4 or bh < 4 or max(bw, bh) > 22:
+            continue
+        aspect = max(bw, bh) / max(1.0, float(min(bw, bh)))
+        if aspect > 2.2:
             continue
         cx, cy = int(round(centroids[lbl][0])), int(round(centroids[lbl][1]))
         if not (0 <= cx < MM_SIZE and 0 <= cy < MM_SIZE):
             continue
-        if not near_walkable[cy, cx]:
+
+        # Verify dark outline ring around the chest icon (rejects flat yellow 3D wall glow)
+        x1, x2 = max(0, cx - bw // 2 - 3), min(MM_SIZE, cx + bw // 2 + 4)
+        y1, y2 = max(0, cy - bh // 2 - 3), min(MM_SIZE, cy + bh // 2 + 4)
+        border_patch = gray[y1:y2, x1:x2]
+        dark_outline_px = int((border_patch < 70).sum())
+        if dark_outline_px < 10:
             continue
+
+        elev = _classify_icon_elevation(mm_rgb, cx, cy, max(4, bh // 2))
+        reachable = bool(near_walkable[cy, cx])
         dist_from_player = float(math.hypot(cx - MM_CENTER[0], cy - MM_CENTER[1]))
         markers.append(
             {
                 "x": cx,
                 "y": cy,
                 "area": area,
+                "elevation": elev,
+                "reachable": reachable,
+                "source": "hsv_outline",
                 "dist_px": round(dist_from_player, 1),
             }
         )
-    markers.sort(key=lambda m: m["dist_px"])
+
+    # Optional high-precision template matching if user captured assets/templates/minimap_chest.png
+    if CHEST_TEMPLATE_PATH.exists():
+        tpl = cv2.imread(str(CHEST_TEMPLATE_PATH), cv2.IMREAD_COLOR)
+        if tpl is not None and tpl.shape[0] <= 40 and tpl.shape[1] <= 40:
+            tpl_rgb = cv2.cvtColor(tpl, cv2.COLOR_BGR2RGB)
+            res = cv2.matchTemplate(mm_rgb, tpl_rgb, cv2.TM_CCOEFF_NORMED)
+            th, tw = tpl_rgb.shape[:2]
+            ys, xs = np.where(res >= 0.72)
+            for ty, tx in zip(ys, xs):
+                cx = int(tx + tw // 2)
+                cy = int(ty + th // 2)
+                if math.hypot(cx - MM_CENTER[0], cy - MM_CENTER[1]) > MM_INNER_RADIUS - 3:
+                    continue
+                if any(math.hypot(cx - m["x"], cy - m["y"]) <= 8 for m in markers):
+                    continue
+                elev = _classify_icon_elevation(mm_rgb, cx, cy, max(4, th // 2))
+                markers.append(
+                    {
+                        "x": cx,
+                        "y": cy,
+                        "area": int(tw * th),
+                        "elevation": elev,
+                        "reachable": bool(near_walkable[cy, cx]),
+                        "source": "template",
+                        "score": round(float(res[ty, tx]), 3),
+                        "dist_px": round(float(math.hypot(cx - MM_CENTER[0], cy - MM_CENTER[1])), 1),
+                    }
+                )
+
+    # Sort: same-floor & reachable first, then nearest to player
+    markers.sort(key=lambda m: (0 if m["elevation"] == "same" else 1, 0 if m["reachable"] else 1, m["dist_px"]))
     return markers
+
+
+def detect_gold_markers(mm_rgb: np.ndarray, walkable: np.ndarray) -> list[dict]:
+    """Backwards-compatible alias for detect_chest_icons."""
+    return detect_chest_icons(mm_rgb, walkable)
+
+
+def detect_map_chests(full_im: Image.Image) -> list[dict]:
+    """Detect Herta-radar champagne-gold chest icons on a full M big-map screenshot.
+
+    Returns native-pixel coordinates (scaled to 2560x1440 reference space if smaller)
+    inside the interactive map canvas (excluding top-left HUD counter & right sidebar).
+    """
+    rgb = np.array(full_im.convert("RGB"))
+    h, w = rgb.shape[:2]
+    # Interactive map canvas region (excludes top-left X/Y badge, top bar, right map list, bottom zoom bar)
+    mx1, my1 = int(w * 0.11), int(h * 0.16)
+    mx2, my2 = int(w * 0.76), int(h * 0.87)
+    roi = rgb[my1:my2, mx1:mx2]
+    hsv = cv2.cvtColor(roi, cv2.COLOR_RGB2HSV)
+    gray = cv2.cvtColor(roi, cv2.COLOR_RGB2GRAY)
+
+    # Calibrated real HSR map chest icon HSV: H 13..26, S 38..118, V 150..255
+    mask = (
+        (hsv[:, :, 0] >= 13)
+        & (hsv[:, :, 0] <= 26)
+        & (hsv[:, :, 1] >= 38)
+        & (hsv[:, :, 1] <= 118)
+        & (hsv[:, :, 2] >= 150)
+    )
+    k = max(2, int(round(w / 1280.0)))
+    u8 = cv2.morphologyEx(
+        mask.astype(np.uint8) * 255,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)),
+    )
+    num_l, _, stats, centroids = cv2.connectedComponentsWithStats(u8, connectivity=8)
+
+    scale_area = (w / 2560.0) ** 2
+    min_area = max(18, int(round(180 * scale_area)))
+    max_area = max(220, int(round(2200 * scale_area)))
+    max_dim = max(22, int(round(76 * (w / 2560.0))))
+    min_dim = max(6, int(round(18 * (w / 2560.0))))
+
+    found: list[dict] = []
+    rh, rw = roi.shape[:2]
+    for lbl in range(1, num_l):
+        area = int(stats[lbl, cv2.CC_STAT_AREA])
+        bw = int(stats[lbl, cv2.CC_STAT_WIDTH])
+        bh = int(stats[lbl, cv2.CC_STAT_HEIGHT])
+        if not (min_area <= area <= max_area):
+            continue
+        if bw < min_dim or bh < min_dim or max(bw, bh) > max_dim:
+            continue
+        if max(bw, bh) / max(1.0, float(min(bw, bh))) > 1.8:
+            continue
+        lx, ly = int(round(centroids[lbl][0])), int(round(centroids[lbl][1]))
+        # Require dark outline pixels around chest icon
+        px1, px2 = max(0, lx - bw // 2 - 4), min(rw, lx + bw // 2 + 5)
+        py1, py2 = max(0, ly - bh // 2 - 4), min(rh, ly + bh // 2 + 5)
+        dark_px = int((gray[py1:py2, px1:px2] < 75).sum())
+        if dark_px < max(10, int(round(60 * scale_area))):
+            continue
+        nx = int(round((mx1 + lx) * 2560.0 / w))
+        ny = int(round((my1 + ly) * 1440.0 / h))
+        found.append({"x": nx, "y": ny, "area": area})
+
+    found.sort(key=lambda c: (c["y"], c["x"]))
+    return found
 
 
 def snap_to_walkable(
@@ -647,24 +799,27 @@ def render_diagnostic_panel(
     return canvas
 
 
-def plan_from_image(
-    img_path: pathlib.Path,
+def plan_from_pil(
+    im: Image.Image,
+    label: str = "live",
     target: tuple[int, int] | None = None,
     target_angle: float | None = None,
     auto_furthest: bool = False,
     prefer_gold: bool = False,
     px_per_sec: float = DEFAULT_PX_PER_SEC,
+    render_diag: bool = True,
 ) -> tuple[dict, Image.Image | None]:
     t0 = time.perf_counter()
-    im = Image.open(img_path).convert("RGB")
-    heading_deg, heading_iou = obs_mod.detect_minimap_heading(im)
-    mm_rgb = crop_minimap_rgb(im)
+    im_rgb = im.convert("RGB")
+    heading_deg, heading_iou = obs_mod.detect_minimap_heading(im_rgb)
+    mm_rgb = crop_minimap_rgb(im_rgb)
 
     seg_info = extract_walkable_mask(mm_rgb, heading_deg=heading_deg)
     walkable = seg_info["walkable"]
     dist_map = seg_info["dist_map"]
     seed_xy = seg_info.get("seed_xy", MM_CENTER)
-    markers = detect_gold_markers(mm_rgb, walkable)
+    markers = detect_chest_icons(mm_rgb, walkable)
+    same_floor_markers = [m for m in markers if m["elevation"] == "same" and m["reachable"]]
 
     chosen_goal: tuple[int, int] | None = None
     goal_source = "none"
@@ -673,9 +828,19 @@ def plan_from_image(
     elif target is not None:
         chosen_goal = snap_to_walkable(target, walkable, dist_map)
         goal_source = "explicit_target"
-    elif prefer_gold and markers:
-        chosen_goal = snap_to_walkable((markers[0]["x"], markers[0]["y"]), walkable, dist_map, max_radius=20)
-        goal_source = "gold_marker"
+    elif prefer_gold:
+        if same_floor_markers:
+            chosen_goal = snap_to_walkable(
+                (same_floor_markers[0]["x"], same_floor_markers[0]["y"]),
+                walkable,
+                dist_map,
+                max_radius=22,
+            )
+            goal_source = "chest_same_floor"
+        elif markers:
+            goal_source = "CHEST_OTHER_FLOOR"
+        else:
+            goal_source = "NO_SAME_FLOOR_CHEST"
     elif target_angle is not None:
         chosen_goal = pick_auto_target(walkable, dist_map, seed_xy=seed_xy, target_angle_deg=target_angle)
         goal_source = f"angle_{int(round(target_angle))}"
@@ -696,13 +861,14 @@ def plan_from_image(
     result = {
         "ok": bool(path),
         "has_geometry": seg_info.get("has_geometry", True),
-        "image": str(img_path),
+        "image": label,
         "player_heading_deg": heading_deg,
         "player_heading_iou": heading_iou,
         "floor_gray_med": seg_info["floor_gray_med"],
         "walkable_px": seg_info["walkable_px"],
         "walkable_ratio": seg_info["walkable_ratio"],
         "gold_markers": markers,
+        "same_floor_chests": same_floor_markers,
         "goal_source": goal_source,
         "goal_xy": list(chosen_goal) if chosen_goal else None,
         "path_px_len": len(path),
@@ -712,16 +878,69 @@ def plan_from_image(
         "extract_ms": seg_info["extract_ms"],
         "total_ms": total_ms,
     }
-    diag = render_diagnostic_panel(
-        mm_rgb,
-        seg_info,
-        path,
-        waypoints,
-        chosen_goal,
-        markers,
-        title=img_path.stem[:16],
+    diag = (
+        render_diagnostic_panel(
+            mm_rgb,
+            seg_info,
+            path,
+            waypoints,
+            chosen_goal,
+            markers,
+            title=label[:16],
+        )
+        if render_diag
+        else None
     )
     return result, diag
+
+
+def plan_from_image(
+    img_path: pathlib.Path,
+    target: tuple[int, int] | None = None,
+    target_angle: float | None = None,
+    auto_furthest: bool = False,
+    prefer_gold: bool = False,
+    px_per_sec: float = DEFAULT_PX_PER_SEC,
+) -> tuple[dict, Image.Image | None]:
+    im = Image.open(img_path)
+    res, diag = plan_from_pil(
+        im,
+        label=img_path.stem,
+        target=target,
+        target_angle=target_angle,
+        auto_furthest=auto_furthest,
+        prefer_gold=prefer_gold,
+        px_per_sec=px_per_sec,
+        render_diag=True,
+    )
+    res["image"] = str(img_path)
+    return res, diag
+
+
+def plan_from_live_screen(
+    target: tuple[int, int] | None = None,
+    target_angle: float | None = None,
+    auto_furthest: bool = False,
+    prefer_gold: bool = True,
+    px_per_sec: float = DEFAULT_PX_PER_SEC,
+    render_diag: bool = False,
+) -> tuple[dict, Image.Image | None]:
+    """Capture current foreground screen directly via GDI BitBlt and run local A* planning."""
+    from win_capture import FastScreenGrabber
+
+    with FastScreenGrabber() as grabber:
+        bgr = grabber.grab()
+    im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return plan_from_pil(
+        im,
+        label="live",
+        target=target,
+        target_angle=target_angle,
+        auto_furthest=auto_furthest,
+        prefer_gold=prefer_gold,
+        px_per_sec=px_per_sec,
+        render_diag=render_diag,
+    )
 
 
 def run_batch(batch_dir: pathlib.Path, batch_out: pathlib.Path, limit: int = 8) -> dict:

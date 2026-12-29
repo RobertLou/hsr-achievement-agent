@@ -31,18 +31,29 @@ guides/chests/
 
 ---
 
-## 跨星球通用寻箱方法论（已验证）
+## 跨星球高速寻箱标准 SOP（已落地工具链）
 
-1. **先盘点总数再跑图**：
-   - 打开 `M` 大地图核对左上角 `战利品 x/y`（及该星球专属收集物计数，如次元扑满、贼灵、战狸品等）；
-   - 扫新图前先用「实机地图面板 + 成就库 + 3 份全收集视频目录」交叉确认该图包含的收集物类型，避免空跑。
-2. **大世界高效标点与复原红线**：
-   - 若账号拥有 **「大黑塔」**，可临时将其换至编队 1 号位释放秘技在小地图标记附近普通战利品位置；**清图完成后必须立即将编队复原为原角色**，且全程严守 `0 改动遗器与光锥` 红线。
-   - 若需顺手用脚本自动疾跑停箱，可用 `python scripts/nav_ctrl.py "walk_until_text:战利品|exclude:旁听,6000" --observe`。
-3. **3 视频一条龙定位 + 局部高密抽帧**：
-   - 用 `node scripts/bili-guide.mjs "<地图名> 宝箱全收集"` 拉取 3 位 UP 主的一条龙视频雪碧图与置顶纠错热评；
-   - 遇到隐藏机关、多楼层绕路或特殊交互看不清的区间，用 `python scripts/tools/bili_clip_frames.py --bvid <BV> --start <MM:SS> --step 1.5 --count 16` 做高密抽帧定位。
-4. **先读星球 `_overview.md`**：进入具体星球清图前，先查阅该星球目录下的 `_overview.md` 掌握当地专属探索机制（例如二相乐园的 2D「二次元 JUMP！」宝箱与战狸品见 [06-二相乐园/_overview.md](06-二相乐园/_overview.md)）。
+> **核心提速原则**：把明面 3D 宝箱从「每走 2 秒截图问大模型」降维成 **本地高频闭环（`~40ms/帧`）**，大模型只负责全局排期、处理红锁门/开关机关、立体跨层与 2D/小游戏难点。
+
+1. **Step 1 · 进图 0 秒先上「大黑塔」并全图上下扫盘（杜绝盲找 & 漏半张图）**：
+   - 若账号拥有 **「大黑塔」**，第一时间将其换至编队 1 号位（**全程严守 `0 改动遗器与光锥` 红线，收官后立即复原原角色**）；
+   - 运行大地图全扫工具，自动按 `E` 开大黑塔雷达 + 打开 `M` 地图自动上/下拖拽扫描 **中/北/南 3 视角**，一步读出左上角 `战利品 x/y` 计数并标出所有亮起宝箱位置：
+     ```powershell
+     python scripts/tools/chest_hunter.py scan-map --use-radar --views 3
+     ```
+   - 扫新图前同时交叉核对「实机地图面板 + 成就库 + 3 份全收集视频目录」确认收集物类型，避免空跑。
+2. **Step 2 · 逐锚点本地闭环横扫同层明面 3D 宝箱（零 LLM 走格子）**：
+   - 用 `python scripts/tools/teleport.py` 切到有亮箱的最近锚点（立体地图按楼层直传，能传就不爬）；
+   - 直接启动本地闭环寻箱器：自动按 `E` 刷雷达 → 识别同层宝箱（自动跳过带 `▲`/`▼` 的楼上/楼下箱）→ 用 `minimap_planner.py` 算走廊中轴 A\* 避障路径 → `100ms` `[F]` 急刹 + RapidOCR 仅对 `战利品` 开箱：
+     ```powershell
+     python scripts/tools/chest_hunter.py chase --use-radar --multi --max-steps 20
+     ```
+   - 若小地图内首次未命中模板，可站定可见宝箱图标时用 `capture-icon --xy x,y` 存一份 18×18 模板到 `assets/templates/minimap_chest.png` 进一步提准。
+3. **Step 3 · 仅遇异常 / 隐藏 / 立体 / 2D 难点交回 LLM + 攻略**：
+   - `chase` 遇到 **异层宝箱（`CHEST_OTHER_FLOOR`）**、**连续 2 步门锁/护栏阻挡（`BLOCKED_BY_OBSTACLE_OR_GATE`）** 或 **本区无明箱（`NO_SAME_FLOOR_CHEST`）** 时会自动停步并留存 `cache/observe/chest_stop.jpg`；
+   - 此时查阅对应星球 `_overview.md`（如 [06-二相乐园/_overview.md](06-二相乐园/_overview.md)）与单图攻略 `<子地图名>.md`，或用 `node scripts/bili-guide.mjs "<地图名> 宝箱全收集"` + `scripts/tools/bili_clip_frames.py` 抽帧定位隐藏机关与解谜路线。
+4. **Step 4 · 核验满额并复原编队**：
+   - 再跑一次 `chest_hunter.py scan-map --views 1` 确认面板 `战利品 x/x` 满额，**立即把临时 1 号位「大黑塔」复原为原编队角色**。
 
 ---
 
