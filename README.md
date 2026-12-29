@@ -30,8 +30,8 @@
 3. **通用助手 + 2D 冻结单步 + 专项状态机（`scripts/loop_runner.py` + `tools/` + `tasks/`）**
    - `tools/jump2d_step.py`：**实时 2D 跳跳乐转回合制**（`Esc` 解冻 → 毫秒按键 → 无遮挡抓帧叠网格 → 15ms 后重冻结），消除大模型思考延迟。
    - 9 个跨任务通用助手（全图传送 `teleport.py`、3D 机巧鸟 `bird_pilot.py`、支援猎手 `support_hunter.py`、选人扫描 `pick_cells.py`、模拟宇宙跑房 `su_room_runner.py` 等）+ 21 个单成就/小游戏专项脚本。
-4. **单成就卡片库 + 难度分级与实机验证 + SRE 自进化闭环**
-   - `guides/` 采用 **「官方大类目录 + 一成就一 Markdown 卡片 + `L1–L4` 难度分级 + `verified` 实机验证态 + 关联脚本直链」** 结构，附 `guides/index.json` 与 `scripts/validate_guides.py --rebuild-index` 自动校验和索引重建。
+4. **多模块攻略知识库 + 难度分级与实机验证 + SRE 自进化闭环**
+   - `guides/` 按功能域模块化组织：`guides/achievement/` 采用 **「官方大类目录 + 一成就一 Markdown 卡片 + `L1–L4` 难度分级 + `verified` 实机验证态 + 关联脚本直链」** 结构（附 `guides/achievement/index.json` 与 `scripts/validate_guides.py --rebuild-index` 自动校验）；`guides/chests/` 沉淀各星球/地图战利品与宝箱全收集路线。
    - `progress/` 默认 `.gitignore` 隔离个人账号数据；`AGENTS.md` 与 `docs/sre-principles.md` 内置「2-Strike 硬熔断、可观测性诊断与自我反思闭环」。
 
 ---
@@ -54,14 +54,18 @@ hsr-achievement-agent/
 │   ├── subagent-executor-spec.md# 轻量执行子 Agent 分级预算与弹性收尾协议
 │   ├── sre-principles.md        # SRE 运行准则（消除重复劳作 / 2-Strike 熔断 / 可观测性）
 │   └── lessons-learned.md       # 按主题分组的实机踩坑与经验库
-├── guides/                      # 按官方成就大类分目录的无状态单成就卡片库（132 条卡片）
-│   ├── README.md                # 官方大类总览、难度分布、验证状态与脚本直链（自动生成）
-│   ├── index.json               # 机器可读全量索引（自动生成）
-│   ├── 404-众秘探奇/             # <成就ID>.md 单卡片 + _overview.md 通用规划
-│   ├── 405-与你同行的回忆/
-│   ├── 407-战意奔涌/
-│   ├── 408-瞬息欢愉/
-│   └── 409-果壳中的宇宙/
+├── guides/                      # 多模块公共攻略知识库（无状态，持续向星铁全功能扩展）
+│   ├── README.md                # 攻略库总入口（成就 / 宝箱等模块导航）
+│   ├── achievement/             # 成就单卡片库（按官方大类分目录，140 条卡片）
+│   │   ├── README.md            # 官方大类总览、难度分布、验证状态与脚本直链（自动生成）
+│   │   ├── index.json           # 机器可读全量索引（自动生成）
+│   │   ├── 404-众秘探奇/         # <成就ID>.md 单卡片 + _overview.md 通用规划
+│   │   ├── 405-与你同行的回忆/
+│   │   ├── 407-战意奔涌/
+│   │   ├── 408-瞬息欢愉/
+│   │   └── 409-果壳中的宇宙/
+│   └── chests/                  # 各星球/地图宝箱与战利品全收集攻略库
+│       └── README.md            # 寻箱通用方法论、目录规范与全图索引
 ├── scripts/                     # 感知、控键、采集、同步与专项自动化（40 个脚本）
 │   ├── README.md                # 全量脚本清单与用法详解
 │   ├── nav_ctrl.py / observe.py / loop_runner.py / hsr_ctrl.ps1 / calibrate.ps1
@@ -84,7 +88,7 @@ hsr-achievement-agent/
    pip install -r requirements.txt
    Copy-Item config.example.json config.local.json   # 填入本机 StarRail.exe 路径
    ```
-2. **同步你的个人未完成成就并匹配 `guides/` 卡片**（输出至本地忽略的 `progress/`）：
+2. **同步你的个人未完成成就并匹配 `guides/achievement/` 卡片**（输出至本地忽略的 `progress/`）：
    ```powershell
    node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
    # 或导入第三方工具导出的成就 JSON：
@@ -104,7 +108,8 @@ hsr-achievement-agent/
 | 你是谁 / 想做什么 | 推荐直达文档 |
 | --- | --- |
 | 首次安装、同步个人成就并标定视角 | [SETUP.md](SETUP.md) |
-| 查阅 132 条现成攻略、难度分级与实机验证状态 | [guides/README.md](guides/README.md) · [guides/index.json](guides/index.json) |
+| 查阅成就卡片库与地图宝箱全收集攻略 | [guides/README.md](guides/README.md) · [guides/achievement/README.md](guides/achievement/README.md) · [guides/chests/README.md](guides/chests/README.md) |
+| 参与社区共建（提交成就 / 宝箱攻略或工具 PR） | [CONTRIBUTING.md](CONTRIBUTING.md) · [templates/chest-map-guide.md](templates/chest-map-guide.md) |
 | 查阅全部自动化脚本与 CLI 参数 | [scripts/README.md](scripts/README.md) |
 | 给 AI Agent 设定运行规范、红线与自进化闭环 | [AGENTS.md](AGENTS.md) · [docs/sre-principles.md](docs/sre-principles.md) |
 | 了解系统分层、SOP、子 Agent 协议、坐标与踩坑 | [docs/architecture.md](docs/architecture.md) · [docs/workflow.md](docs/workflow.md) · [docs/control-manual.md](docs/control-manual.md) · [docs/lessons-learned.md](docs/lessons-learned.md) |

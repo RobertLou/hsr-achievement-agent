@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Validate guides/<series_id>-<series>/<achievement_id>.md cards and keep index/README in sync.
+"""Validate guides/achievement/<series_id>-<series>/<achievement_id>.md cards,
+keep guides/achievement/index.json & README.md in sync, and check guides/chests/
+for privacy/status hygiene.
 
 Usage:
     python scripts/validate_guides.py
@@ -13,10 +15,13 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 from collections import Counter, defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GUIDES_DIR = ROOT / "guides"
+GUIDES_ROOT = ROOT / "guides"
+GUIDES_DIR = GUIDES_ROOT / "achievement"
+CHESTS_DIR = GUIDES_ROOT / "chests"
 
 SERIES_MAP = {
     "401": "我，开拓者",
@@ -55,6 +60,15 @@ REQUIRED_KEYS = (
     "verified",
     "hidden",
     "automation",
+    "scripts",
+    "bvids",
+)
+CHEST_REQUIRED_KEYS = (
+    "planet",
+    "map",
+    "version",
+    "chests_total",
+    "verified",
     "scripts",
     "bvids",
 )
@@ -157,6 +171,107 @@ def check_forbidden(rel_label: str, text: str) -> list[str]:
     return errs
 
 
+def check_relative_links(md_path: pathlib.Path, rel_label: str, text: str) -> list[str]:
+    errs: list[str] = []
+    # Strip fenced code blocks before scanning links
+    cleaned = re.sub(r"```[\s\S]*?```", "", text)
+    for m in re.finditer(r"\[[^\]]*\]\(([^)]+)\)", cleaned):
+        target = m.group(1).strip()
+        if not target or target.startswith(("http://", "https://", "file://", "#", "mailto:")) or "<" in target:
+            continue
+        target_path = target.split("#", 1)[0].strip()
+        if not target_path:
+            continue
+        resolved = (md_path.parent / urllib.parse.unquote(target_path)).resolve()
+        if not resolved.exists():
+            errs.append(f"{rel_label}: 相对链接目标不存在 `{target}`")
+    return errs
+
+
+def validate_chests(errors: list[str], warnings: list[str]) -> int:
+    chest_guides_count = 0
+    if not CHESTS_DIR.exists():
+        return 0
+
+    for root_md in sorted(CHESTS_DIR.glob("*.md")):
+        crel = root_md.relative_to(GUIDES_ROOT).as_posix()
+        text = root_md.read_text(encoding="utf-8")
+        errors.extend(check_forbidden(crel, text))
+        errors.extend(check_relative_links(root_md, crel, text))
+        if root_md.name != "README.md":
+            errors.append(
+                f"{crel}: guides/chests/ 根目录不允许放置散落地图攻略，请归类到 `<编号>-<星球名>/<子地图名>.md`"
+            )
+
+    for pdir in sorted(p for p in CHESTS_DIR.iterdir() if p.is_dir()):
+        if not re.fullmatch(r"\d{2}-.+", pdir.name):
+            errors.append(f"chests/{pdir.name}/: 星球目录命名必须符合 `<两位编号>-<星球名>`（如 `06-二相乐园`）")
+            continue
+
+        for cmd in sorted(pdir.glob("*.md")):
+            crel = cmd.relative_to(GUIDES_ROOT).as_posix()
+            text = cmd.read_text(encoding="utf-8")
+            errors.extend(check_forbidden(crel, text))
+            errors.extend(check_relative_links(cmd, crel, text))
+
+            if cmd.name == "_overview.md":
+                if len(text.strip()) < 30:
+                    errors.append(f"{crel}: 星球通用说明内容过短")
+                continue
+
+            chest_guides_count += 1
+            meta, body, fm_errors = parse_frontmatter(text)
+            for fe in fm_errors:
+                errors.append(f"{crel}: {fe}")
+            if meta is None:
+                continue
+
+            for key in CHEST_REQUIRED_KEYS:
+                if key not in meta:
+                    errors.append(f"{crel}: 缺少必填字段 `{key}`")
+
+            planet = str(meta.get("planet", "")).strip()
+            map_name = str(meta.get("map", "")).strip()
+            chests_total = meta.get("chests_total")
+            verified = meta.get("verified")
+            scripts = meta.get("scripts", [])
+            bvids = meta.get("bvids", [])
+            extra = meta.get("extra_collectibles", [])
+
+            if planet != pdir.name:
+                errors.append(f"{crel}: frontmatter planet `{planet}` 应与目录名 `{pdir.name}` 一致")
+            if not map_name:
+                errors.append(f"{crel}: map 不能为空")
+            try:
+                ct_int = int(chests_total)
+                if ct_int < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                errors.append(f"{crel}: chests_total `{chests_total}` 必须为非负整数")
+            if not isinstance(verified, bool):
+                errors.append(f"{crel}: verified 必须为布尔值 true/false")
+            if not isinstance(scripts, list):
+                errors.append(f"{crel}: scripts 必须为列表")
+            else:
+                for sp in scripts:
+                    if not (ROOT / sp).exists():
+                        warnings.append(f"{crel}: 引用的脚本路径不存在 `{sp}`")
+            if not isinstance(bvids, list):
+                errors.append(f"{crel}: bvids 必须为列表")
+            else:
+                for bv in bvids:
+                    if not re.fullmatch(r"BV[0-9A-Za-z]+", str(bv)):
+                        errors.append(f"{crel}: 非法 BV 号 `{bv}`")
+            if extra and not isinstance(extra, list):
+                errors.append(f"{crel}: extra_collectibles 必须为列表")
+            if len(body) < 30:
+                errors.append(f"{crel}: 正文过短（{len(body)} chars）")
+            if not body.startswith("# "):
+                errors.append(f"{crel}: 正文应以 `# <标题>` 开头")
+
+    return chest_guides_count
+
+
 def build_index_entries(cards: list[dict]) -> list[dict]:
     diff_rank = {d: i for i, d in enumerate(DIFFICULTY_ORDER)}
     ordered = sorted(
@@ -195,7 +310,7 @@ def render_guides_readme(entries: list[dict]) -> str:
         by_series[folder].append(e)
 
     lines = [
-        "# 公共成就攻略卡片库（`guides/`）",
+        "# 公共成就攻略卡片库（`guides/achievement/`）",
         "",
         "本目录采用 **「按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片 + 难度分级 + 实机验证状态 + 脚本直链」** 结构，完全无状态（不含个人账号完成勾选），方便 AI 按成就 ID 精准读取与社区多人零冲突共建。",
         "",
@@ -232,7 +347,7 @@ def render_guides_readme(entries: list[dict]) -> str:
     lines.extend(
         [
             "",
-            "> 机器可读全量索引见 [index.json](index.json)；新增/修改卡片后请运行 `python scripts/validate_guides.py --rebuild-index` 自动校验并同步索引与本页（新卡片模板见 [templates/guide-card.md](../templates/guide-card.md)）。",
+            "> 机器可读全量索引见 [index.json](index.json)；新增/修改卡片后请运行 `python scripts/validate_guides.py --rebuild-index` 自动校验并同步索引与本页（新卡片模板见 [templates/guide-card.md](../../templates/guide-card.md)）。",
             "",
             "---",
             "",
@@ -252,7 +367,7 @@ def render_guides_readme(entries: list[dict]) -> str:
             fname = rel.split("/")[-1]
             sc_list = e.get("scripts") or []
             sc_cell = (
-                " / ".join(f"[`{s.split('/')[-1]}`](../{s})" for s in sc_list)
+                " / ".join(f"[`{s.split('/')[-1]}`](../../{s})" for s in sc_list)
                 if sc_list
                 else "—"
             )
@@ -269,13 +384,23 @@ def validate_all(rebuild_index: bool = False) -> int:
     warnings: list[str] = []
 
     if not GUIDES_DIR.exists():
-        print("ERROR: guides/ directory not found", file=sys.stderr)
+        print("ERROR: guides/achievement/ directory not found", file=sys.stderr)
         return 1
 
-    # Reject stray root-level .md files other than README.md
+    # Check top-level guides/README.md and guides/chests/
+    top_readme = GUIDES_ROOT / "README.md"
+    if top_readme.exists():
+        top_text = top_readme.read_text(encoding="utf-8")
+        errors.extend(check_forbidden("guides/README.md", top_text))
+        errors.extend(check_relative_links(top_readme, "guides/README.md", top_text))
+    chest_guides_count = validate_chests(errors, warnings)
+
+    # Reject stray root-level .md files in guides/achievement/ other than README.md
     for root_md in sorted(GUIDES_DIR.glob("*.md")):
         if root_md.name != "README.md":
-            errors.append(f"{root_md.name}: guides/ 根目录不允许放置散落攻略，请归类到 `<series_id>-<series>/<id>.md`")
+            errors.append(
+                f"achievement/{root_md.name}: guides/achievement/ 根目录不允许放置散落攻略，请归类到 `<series_id>-<series>/<id>.md`"
+            )
 
     series_dirs = sorted(p for p in GUIDES_DIR.iterdir() if p.is_dir())
     cards: list[dict] = []
@@ -295,6 +420,7 @@ def validate_all(rebuild_index: bool = False) -> int:
             rel = md_path.relative_to(GUIDES_DIR).as_posix()
             text = md_path.read_text(encoding="utf-8")
             errors.extend(check_forbidden(rel, text))
+            errors.extend(check_relative_links(md_path, f"achievement/{rel}", text))
 
             if md_path.name == "_overview.md":
                 if len(text.strip()) < 30:
@@ -396,24 +522,27 @@ def validate_all(rebuild_index: bool = False) -> int:
         readme_path.write_text(render_guides_readme(entries), encoding="utf-8")
     else:
         if not index_path.exists():
-            errors.append("index.json 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
+            errors.append("guides/achievement/index.json 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
         else:
             try:
                 cur_index = json.loads(index_path.read_text(encoding="utf-8"))
                 if cur_index != entries:
-                    errors.append("guides/index.json 与当前卡片不一致，请运行 `python scripts/validate_guides.py --rebuild-index`")
+                    errors.append("guides/achievement/index.json 与当前卡片不一致，请运行 `python scripts/validate_guides.py --rebuild-index`")
             except json.JSONDecodeError as exc:
-                errors.append(f"guides/index.json 解析失败: {exc}")
+                errors.append(f"guides/achievement/index.json 解析失败: {exc}")
         if readme_path.exists():
-            errors.extend(check_forbidden("README.md", readme_path.read_text(encoding="utf-8")))
+            rtext = readme_path.read_text(encoding="utf-8")
+            errors.extend(check_forbidden("achievement/README.md", rtext))
+            errors.extend(check_relative_links(readme_path, "achievement/README.md", rtext))
         else:
-            errors.append("guides/README.md 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
+            errors.append("guides/achievement/README.md 不存在，请运行 `python scripts/validate_guides.py --rebuild-index`")
 
     diff_counts = Counter(e["difficulty"] for e in entries)
     series_counts = Counter(f"{e['series_id']}-{e['series']}" for e in entries)
     summary = {
         "ok": len(errors) == 0,
         "total_cards": len(entries),
+        "chest_guides": chest_guides_count,
         "verified_true": sum(1 for e in entries if e.get("verified")),
         "verified_false": sum(1 for e in entries if not e.get("verified")),
         "cards_with_scripts": sum(1 for e in entries if e.get("scripts")),
@@ -432,7 +561,7 @@ def main() -> int:
     parser.add_argument(
         "--rebuild-index",
         action="store_true",
-        help="Regenerate guides/index.json and guides/README.md from all cards.",
+        help="Regenerate guides/achievement/index.json and guides/achievement/README.md from all cards.",
     )
     args = parser.parse_args()
     return validate_all(rebuild_index=args.rebuild_index)

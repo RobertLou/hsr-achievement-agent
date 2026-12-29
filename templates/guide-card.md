@@ -44,14 +44,14 @@ bvids: [] # 建议至少 3 个交叉核对的 B 站 BV 号，如 ["BV1...", "BV1
 
 > 以下脚本已参与本成就实机验证通关，可直接复用（Windows 管理员终端 + 游戏前台 `2560×1440`）。
 
-- **[scripts/tasks/<脚本名>.py](../../scripts/tasks/<脚本名>.py)**：<一句话功能说明>
+- **[scripts/tasks/<脚本名>.py](../../../scripts/tasks/<脚本名>.py)**：<一句话功能说明>
   ```powershell
   python scripts/tasks/<脚本名>.py --参数 ...
   ```
 -->
 
 <!--
-保存位置：guides/<series_id>-<官方系列名>/<成就ID>.md
+保存位置：guides/achievement/<series_id>-<官方系列名>/<成就ID>.md
 保存后请运行：python scripts/validate_guides.py --rebuild-index
 严禁写入个人 UID、昵称、本机路径、日期日志或个人完成勾选（✅ 已完成）。
 -->

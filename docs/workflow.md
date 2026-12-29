@@ -7,13 +7,13 @@
 2. 查 [scripts/README.md](../scripts/README.md) 与目标卡片的 `scripts:` 字段，确认可直接复用的通用助手或专项脚本。
 
 ## Step 2：B 站 3 视频交叉核对（Guide Verification）
-1. 检查 `guides/<系列目录>/<成就ID>.md`（或 [guides/index.json](../guides/index.json)）是否已有卡片；已有则直接复用。
+1. 检查 `guides/achievement/<系列目录>/<成就ID>.md`（或 [guides/achievement/index.json](../guides/achievement/index.json)）是否已有卡片；地图宝箱任务则查 [guides/chests/README.md](../guides/chests/README.md)；已有则直接复用。
 2. 对未建卡条目运行轻量采集脚本（2–5 秒，严禁浏览器子代理手刷）：
    ```powershell
    node scripts/bili-guide.mjs "<成就名>"
    ```
 3. 并行查看 `cache/bili/<成就名>/` 下 3 张拼图与前 15 条热评，交叉确认大地图、楼层、精确锚点名、地标方向与对话分支/前置旗标。
-4. 按 [templates/guide-card.md](../templates/guide-card.md) 写入单成就卡片 `guides/<系列ID>-<官方系列名>/<成就ID>.md`，并运行 `python scripts/validate_guides.py --rebuild-index` 校验与同步索引。
+4. 按 [templates/guide-card.md](../templates/guide-card.md) 写入单成就卡片 `guides/achievement/<系列ID>-<官方系列名>/<成就ID>.md`（地图宝箱则按 [templates/chest-map-guide.md](../templates/chest-map-guide.md) 写入 `guides/chests/`），并运行 `python scripts/validate_guides.py --rebuild-index` 校验与同步索引。
 
 ## Step 3：执行前环境自检（Pre-flight Check）
 1. 游戏未运行时，用 `python scripts/nav_ctrl.py launch` 直接拉起客户端进大世界。

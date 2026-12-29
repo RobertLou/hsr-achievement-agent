@@ -80,7 +80,7 @@
 
 ### 8. `sync_achievements.mjs`（个人成就同步 / 导入与难度分级匹配）
 - **依赖**：Node.js 20+（零 npm 包，原生 `fetch`）。
-- **功能**：通过米游社网页 Cookie 拉取全量成就（强制 `show_hide=true&need_all=true`）或导入第三方 JSON，自动扫描 `guides/<官方系列目录>/<成就ID>.md`，输出按难度分级（`L1-简单 → L4-特殊受限`）排序的 `progress/unfinished-matched.md`，并可在首次冷启动时用 `--init-status` 初始化空白 `progress/status.md`。
+- **功能**：通过米游社网页 Cookie 拉取全量成就（强制 `show_hide=true&need_all=true`）或导入第三方 JSON，自动扫描 `guides/achievement/<官方系列目录>/<成就ID>.md`，输出按难度分级（`L1-简单 → L4-特殊受限`）排序的 `progress/unfinished-matched.md`，并可在首次冷启动时用 `--init-status` 初始化空白 `progress/status.md`。
 - **用法**：
   ```powershell
   node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
@@ -89,19 +89,19 @@
   ```
 
 ### 9. `validate_guides.py`（攻略卡片规范校验与索引自动重建）
-- **定位**：零第三方依赖（仅用 Python 标准库），校验 `guides/<官方系列目录>/<成就ID>.md` 的 YAML frontmatter 必填字段、难度分级与自动化枚举、系列目录一致性、脚本路径存在性，以及零隐私/日期/完成态污染。
+- **定位**：零第三方依赖（仅用 Python 标准库），校验 `guides/achievement/<官方系列目录>/<成就ID>.md` 的 YAML frontmatter 必填字段、难度分级与自动化枚举、系列目录一致性、脚本路径存在性，以及 `guides/`（含 `guides/chests/`）的零隐私/日期/完成态污染。
 - **用法**：
   ```powershell
   # 仅校验所有卡片及 index.json 一致性
   python scripts/validate_guides.py
 
-  # 新增/修改卡片后一键校验并重建 guides/index.json 与 guides/README.md
+  # 新增/修改卡片后一键校验并重建 guides/achievement/index.json 与 guides/achievement/README.md
   python scripts/validate_guides.py --rebuild-index
   ```
 
 ---
 
-## 二、通用基础与跨任务助手（`scripts/tools/`，10 个）
+## 二、通用基础与跨任务助手（`scripts/tools/`，11 个）
 
 | 脚本 | 用途 |
 | --- | --- |
@@ -112,16 +112,18 @@
 | `jump2d_step.py` | **2D 平台跳跃「Esc 冻结单步控制器」**：解冻→毫秒按键（支持 `down:d`/`up:d` 持续按住方向键同时连点 `space` 全速斜游 + `finally` 自动释放防卡键）→无遮挡抓帧叠网格→15ms 后重冻结，消除大模型思考延迟 |
 | `support_hunter.py` | 高速本地 RapidOCR 支援角色列表搜寻器（支持属性/命途筛选、刷新与拖拽陌生人区） |
 | `pick_cells.py` | 编队/角色选择界面逐格 OCR 角色名扫描器（遍历左侧 4×3 头像格并识别右下角角色名，防 VLM 认错头像） |
-| `su_room_runner.py` | **半自动模拟宇宙 3D 房间跑图器 v2**（黄金与机械 / 寰宇蝗灾 / 不可知域）：16Hz `[F]` 急刹防冲过 `觐见装置`、「小地图+3D 帧差」双校验防低纹理假卡墙（支持 `--no-stuck-rescue`）、自动点 `进入位面` 与纯对白推进、硬编码 0 体力跳过 `沉浸奖励`；遇 2D 策略界面自动暂停并输出紧凑 `su_stop.jpg` + `ui_summary`（宇宙碎片/倒计时/按钮精确坐标） |
+| `su_room_runner.py` | **半自动模拟宇宙 3D 房间跑图器 v2**（黄金与机械 / 寰宇蝗灾 / 不可知域）：16Hz `[F]` 急刹防冲过 `觐见装置`、不可知域全屏 OCR 自动拾取 `选择权杖`/`选择组件`/`选择奇物`、10s 大招动画宽限防战斗误停、防蓝光传送门战斗假阳性、「小地图+3D 帧差」双校验（支持 `--no-stuck-rescue` / `--no-steer`）、硬编码 0 体力跳过 `沉浸奖励`；遇 2D 策略界面暂停并输出 `su_stop.jpg` + `ui_summary` |
+| `su_ud_overwrite.py` | **不可知域 `造物调试台` 组件覆写自动循环器**：安全前台锁 + 自动处理连带触发的 `组件合成`/`选择组件`/`获得组件`/嵌合确认弹窗，专克 `4093610 学习成为「我」`（30+ 覆写） |
 | `slowmo_recorder.py` | 高帧率 ROI 录制与慢动作逐帧回放器，用于分析高速反应类小游戏 |
 | `bird_pilot.py` | **3D 机巧鸟「50ms `F` 提示急刹」精密飞控**：封装水平/升降飞行（`climb`/`descend`/`fly_until_f`）+ 20Hz `F` 提示检测与可选 OCR 过滤，出现 `[F]` 50ms 内松键锁死悬停，专克 `4053417` / `4043402` / `4053517` 三连机巧鸟成就 |
 
 ---
 
-## 三、单成就与小游戏专项脚本（`scripts/tasks/`，21 个）
+## 三、单成就与小游戏专项脚本（`scripts/tasks/`，22 个）
 
 | 脚本 | 目标玩法 / 成就 |
 | --- | --- |
+| `bangboo_td.py` | V4.8「『嗯呢』乐园交响！」无尽模式本地高速拖拽控制器（严格卡牌冷却亮度判定 + 5×9 透视网格校准，支持 `power999` / `tactical20` / `army12` / `ops`，用于 `4055803 邦布电力公司`、`4055802 真邦布无双`、`4055804 十二邦布军`） |
 | `hanu_wars_auto.py` | 40–60Hz 透视灭点 1D 闭环自动射击 + 折纸小鸟双模禁射盾 + OCR 结算自动重拍/推关脚本（纯视觉 `A`/`D`+左键+右键钟表时间，专克 `4043216 第几滴血？` 哈努战线 1–15 关完美通关） |
 | `aha_3clones_refresh.py` | 零 Token 原地 `F1` 锋芒崭露试用关循环刷图监测器（自动检测 `[F] 旁听` 触发即停，用于 `4055701 我与你与我周旋久` 等概率刷出彩蛋） |
 | `circus_cards.py` | 点星船魔术室 2D 猜牌台超困难模式自动左扫拉杆脚本（含 2D `[F]` 高度检测与弹窗判定，用于 `4045719 别眨眼，会错过奇迹`） |

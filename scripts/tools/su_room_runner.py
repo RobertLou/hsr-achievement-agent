@@ -67,6 +67,7 @@ INTERACT_KEYWORDS = (
     "战斗",
     "交互",
     "探索",
+    "战利品",
     "离开",
     "退出并结算",
 )
@@ -98,6 +99,12 @@ BLESSING_TITLE_KEYWORDS = (
     "选择回响构音",
     "选择回响交错",
     "强化祝福",
+    "选择权杖",
+    "选择组件",
+    "选择一个权杖",
+    "选择一个组件",
+    "获得权杖",
+    "获得组件",
 )
 
 STOP_UI_KEYWORDS = (
@@ -224,18 +231,32 @@ def extract_ui_summary(ui_items: list[tuple[str, int, int, float]]) -> dict:
     }
 
 
-def pick_blessing_or_curio(ctx: HSRLoopContext, im, prefer_keywords: list[str]) -> str | None:
-    """Detect Blessing/Curio 3-card selection UI (strictly requiring title match); click best card + Confirm."""
-    top_items = ctx.ocr_screen(im, scale=0.5, region=(0, 0, 2560, 260))
+def pick_blessing_or_curio(
+    ctx: HSRLoopContext,
+    im,
+    prefer_keywords: list[str],
+    ui_items: list[tuple[str, int, int, float]] | None = None,
+) -> str | None:
+    """Detect Blessing/Curio/Scepter/Component 3-card selection UI; click best card + Confirm."""
+    if ui_items is not None:
+        top_items = [it for it in ui_items if it[2] <= 320]
+    else:
+        top_items = ctx.ocr_screen(im, scale=0.65, region=(0, 0, 2560, 320))
     title_hit = find_text_item(top_items, BLESSING_TITLE_KEYWORDS)
     if not title_hit:
         return None
-    # Do NOT auto-spend fragments inside Herta's Blessing Enhancement shop
-    if "强化" in title_hit[0] and find_text_item(top_items, ("宇宙碎片", "消耗")):
+    # Do NOT auto-spend fragments inside Herta's Blessing Enhancement shop or UD Workbench
+    check_pool = ui_items if ui_items is not None else top_items
+    if ("强化" in title_hit[0] and find_text_item(top_items, ("宇宙碎片", "消耗"))) or find_text_item(
+        check_pool, ("覆写", "合成", "改装", "造物调试台")
+    ):
         return None
 
     # Card region: 3 cards roughly centered at x=640, 1280, 1920, y=260..1120
-    card_items = ctx.ocr_screen(im, scale=0.5, region=(240, 260, 2320, 1120))
+    if ui_items is not None:
+        card_items = [it for it in ui_items if 240 <= it[1] <= 2320 and 260 <= it[2] <= 1120]
+    else:
+        card_items = ctx.ocr_screen(im, scale=0.5, region=(240, 260, 2320, 1120))
     buckets: dict[int, list[str]] = {0: [], 1: [], 2: []}
     for txt, cx, cy, _ in card_items:
         if cx < 960:
@@ -255,12 +276,14 @@ def pick_blessing_or_curio(ctx: HSRLoopContext, im, prefer_keywords: list[str]) 
             best_idx = idx
 
     card_xs = [640, 1280, 1920]
-    ctx.click(card_xs[best_idx], 680, post_ms=450)
+    ctx.click(card_xs[best_idx], 620, post_ms=450)
     im2 = ctx.grab_pil()
     bot2 = ctx.ocr_screen(im2, scale=0.5, region=(800, 1140, 2560, 1440))
     c2 = find_text_item(bot2, ("确认", "确定"))
     if c2:
         ctx.click(c2[1], c2[2], post_ms=700)
+    elif ("权杖" in title_hit[0]) or ("组件" in title_hit[0]):
+        ctx.click(2278, 1296, post_ms=700)
     else:
         ctx.click(1280, 1260, post_ms=700)
     return f"picked_card_{best_idx}(title={title_hit[0]},score={best_score})"
@@ -331,6 +354,7 @@ def main() -> int:
     pure_ui_ticks = 0
     interactions: list[str] = []
     in_battle_prev = False
+    last_combat_ts = 0.0
     our_turn_since: float | None = None
     auto_v_toggled = False
     prev_vp_gray: np.ndarray | None = None
@@ -363,11 +387,24 @@ def main() -> int:
             has_minimap = iou >= 0.30
 
             if not has_minimap:
-                # 1. Check Combat
+                # 0. Fast guard against false-positive combat when UD scepter drawer hides minimap
+                has_f_now, _ = obs_mod.detect_f_prompt(im)
+                # 1. Check Combat (verify real combat when party_hp_bars < 4 or F-prompt visible)
                 cstate = obs_mod.detect_combat_state(im, heading_iou=iou, ocr_sp=False)
-                if cstate.get("in_combat"):
+                is_real_combat = bool(cstate.get("in_combat")) and (not has_f_now)
+                if is_real_combat and (int(cstate.get("party_hp_bars", 0)) < 4 or not cstate.get("auto_battle")):
+                    # Bright neon/portals in UD rooms can false-trigger combat; real combat NEVER shows room HUD top-left
+                    tl_items = ctx.ocr_screen(im, scale=0.5, region=(0, 0, 900, 320), min_conf=0.45)
+                    if any(("区域-" in t or "区域·" in t or "第一位面" in t or "第二位面" in t or "第三位面" in t or "第四位面" in t) for t, _, _, _ in tl_items):
+                        is_real_combat = False
+                        has_minimap = True
+                if has_f_now:
+                    has_minimap = True
+
+                if (not has_minimap) and is_real_combat:
                     pure_ui_ticks = 0
                     dialogue_advances = 0
+                    last_combat_ts = time.time()
                     if not in_battle_prev:
                         battles_seen += 1
                         walk_since_progress = 0
@@ -375,25 +412,30 @@ def main() -> int:
                         our_turn_since = None
                         auto_v_toggled = False
                         ctx.log(f"ENTER_BATTLE #{battles_seen}")
-                    if args.auto_battle and not auto_v_toggled:
-                        if cstate.get("our_turn"):
+                    if args.auto_battle:
+                        if cstate.get("our_turn") and not cstate.get("auto_battle"):
                             if our_turn_since is None:
                                 our_turn_since = time.time()
                             elif (time.time() - our_turn_since) >= 4.5:
                                 ctx.log("AUTO_BATTLE_GUARD: pressing 'v'")
                                 ctx.key("v", post_ms=400)
-                                auto_v_toggled = True
+                                our_turn_since = time.time() + 4.0
                         else:
                             our_turn_since = None
                     time.sleep(1.0)
                     continue
-                else:
+                elif not has_minimap:
                     in_battle_prev = False
                     our_turn_since = None
 
-                # 2. Check Blessing / Curio 3-card popup (strictly title-gated)
+            if not has_minimap:
+                # 2. Full-screen OCR first (reliable for both classic SU and UD 3-card titles + UI)
+                ui_items = ctx.ocr_screen(im, scale=0.5, min_conf=0.48)
+                texts = [t for t, _, _, _ in ui_items]
+
+                # 2a. Check Blessing / Curio / Scepter / Component 3-card popup using full-screen ui_items
                 if not args.stop_on_blessing:
-                    picked = pick_blessing_or_curio(ctx, im, prefer_kws)
+                    picked = pick_blessing_or_curio(ctx, im, prefer_kws, ui_items=ui_items)
                     if picked:
                         blessings_picked += 1
                         pure_ui_ticks = 0
@@ -401,10 +443,6 @@ def main() -> int:
                         ctx.log(f"BLESSING_AUTO: {picked}")
                         time.sleep(0.8)
                         continue
-
-                # 3. Full-screen OCR to classify Plane Entry / Continue / Strategic Stop UI / Pure Dialogue
-                ui_items = ctx.ocr_screen(im, scale=0.5, min_conf=0.48)
-                texts = [t for t, _, _, _ in ui_items]
 
                 # 3a. Auto-click `进入位面` on Plane 2 / Plane 3 preview screen
                 plane_hit = find_text_item(ui_items, ("进入位面",))
@@ -416,8 +454,8 @@ def main() -> int:
                     ctx.click(plane_hit[1], plane_hit[2], post_ms=1600)
                     continue
 
-                # 3b. Auto-dismiss generic reward/continue overlays ("点击空白处继续", sequential Curio popups)
-                cont_hit = find_text_item(ui_items, ("点击空白处继续", "点击空白处关闭", "点击任意位置继续", "点击继续"))
+                # 3b. Auto-dismiss generic reward/continue overlays ("点击空白处继续", sequential Curio/Scepter popups)
+                cont_hit = find_text_item(ui_items, ("点击空白处继续", "点击空白处关闭", "点击任意位置继续", "点击继续", "权杖详情", "组件详情"))
                 if cont_hit:
                     pure_ui_ticks = 0
                     ctx.click(1280, 1280, post_ms=650)
@@ -436,7 +474,10 @@ def main() -> int:
                 if any(("状态效果" in t or "区域-" in t or "区域·" in t) for t in texts):
                     has_minimap = True
                 else:
-                    # 3e. Event / Dialogue choice panel (right-side choice options or confirm button)
+                    # 3e. Event / Dialogue choice panel (skip during 10s post-combat Ult animation grace window)
+                    if (time.time() - last_combat_ts) < 10.0:
+                        time.sleep(0.8)
+                        continue
                     right_confirm = find_text_item(
                         [it for it in ui_items if it[1] >= 1500 and 260 <= it[2] <= 1220],
                         ("确定", "确认", "离开", "接受", "拒绝", "放弃"),
@@ -555,6 +596,12 @@ def main() -> int:
                 ctx.click(1280, 720, post_ms=160)
             else:
                 time.sleep(0.12)
+
+        if stop_reason == "TIMEOUT":
+            try:
+                save_compact(ctx.grab_pil(), out_img)
+            except Exception:
+                pass
 
     result = {
         "status": stop_reason,

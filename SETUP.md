@@ -56,14 +56,14 @@
     ```powershell
     node scripts/sync_achievements.mjs --from-json progress/achievements-raw.json
     ```
-- **自动产出**：脚本会将全量数据写入 `progress/achievements.json`，并自动扫描 `guides/<官方系列目录>/<成就ID>.md`，生成按难度分级（`L1-简单 → L4-特殊受限`）排序的 **`progress/unfinished-matched.md`**（直接列出「用户未完成 × 仓库已有 3 视频攻略」的即跑清单！）。
+- **自动产出**：脚本会将全量数据写入 `progress/achievements.json`，并自动扫描 `guides/achievement/<官方系列目录>/<成就ID>.md`，生成按难度分级（`L1-简单 → L4-特殊受限`）排序的 **`progress/unfinished-matched.md`**（直接列出「用户未完成 × 仓库已有 3 视频攻略」的即跑清单！）。
 
 ### 方式 B（已有第三方成就导出文件）
 - 如果用户已在用「椰羊 / 星穹工坊 / 崩铁成就追踪器」等工具，让用户提供导出的 JSON 文件路径，运行：
   ```powershell
   node scripts/sync_achievements.mjs --from-json path\to\exported.json
   ```
-  或由 AI 直接读取 JSON / 用户粘贴的未完成清单，与 `guides/` 匹配后整理进 `progress/status.md`。
+  或由 AI 直接读取 JSON / 用户粘贴的未完成清单，与 `guides/achievement/` 匹配后整理进 `progress/status.md`。
 
 ### 方式 C（零登录极速试跑）
 - 若用户暂不想导出全量列表，直接询问用户想先清的**星球/地图或具体成就名**（或进游戏打开成就页查看几条未完成条目），写入 `progress/status.md` 的待清队列即可开始试跑。

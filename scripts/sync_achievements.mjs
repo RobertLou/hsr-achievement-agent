@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sync or import Honkai: Star Rail personal achievements and cross-match with
- * `guides/<series_id>-<series>/<achievement_id>.md` cards (sorted by difficulty).
+ * `guides/achievement/<series_id>-<series>/<achievement_id>.md` cards (sorted by difficulty).
  * Zero external npm dependencies (requires Node.js 20+ native fetch).
  *
  * Usage:
@@ -11,7 +11,7 @@
  *
  * Outputs (all gitignored under progress/):
  *   - progress/achievements.json        (normalized snapshot when syncing/importing)
- *   - progress/unfinished-matched.md    (unfinished list cross-matched against guides/ by difficulty)
+ *   - progress/unfinished-matched.md    (unfinished list cross-matched against guides/achievement/ by difficulty)
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.dirname(__dirname)
-const GUIDES_DIR = path.join(ROOT, 'guides')
+const GUIDES_DIR = path.join(ROOT, 'guides', 'achievement')
 const PROGRESS_DIR = path.join(ROOT, 'progress')
 
 const UA =
@@ -349,7 +349,7 @@ function renderMatchedReport({ role, totalCount, finishedCount, unfinished }, id
     `- **同步时间**：${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
     role?.uid ? `- **角色**：${role.nickname || '未命名'}（UID \`${role.uid}\`）` : '- **来源**：本地 JSON 导入',
     `- **当前进度**：\`${finishedCount} / ${totalCount}\`（${pct}%，剩余 **${unfinished.length}** 条）`,
-    `- **已命中 \`guides/\` 现成攻略卡片**：**${matched.length}** 条（${diffSummary}）`,
+    `- **已命中 \`guides/achievement/\` 现成攻略卡片**：**${matched.length}** 条（${diffSummary}）`,
     '',
     '## 一、仓库已有攻略的未完成成就（按难度分级 `L1 → L4` 优先推荐）',
     '',
@@ -357,7 +357,7 @@ function renderMatchedReport({ role, totalCount, finishedCount, unfinished }, id
 
   if (matched.length === 0) {
     lines.push(
-      '- 当前未完成成就暂未命中 `guides/` 已有卡片，请按 `AGENTS.md §2` 运行 `node scripts/bili-guide.mjs "<成就名>"` 建卡并归档至 `guides/<系列目录>/<成就ID>.md`。',
+      '- 当前未完成成就暂未命中 `guides/achievement/` 已有卡片，请按 `AGENTS.md §2` 运行 `node scripts/bili-guide.mjs "<成就名>"` 建卡并归档至 `guides/achievement/<系列目录>/<成就ID>.md`。',
       ''
     )
   } else {
@@ -375,7 +375,7 @@ function renderMatchedReport({ role, totalCount, finishedCount, unfinished }, id
           : `\`${it.card.automation}\``
         const descShort = it.desc.length > 48 ? `${it.desc.slice(0, 48)}…` : it.desc
         lines.push(
-          `| \`${it.id}\` | ${tag}**${it.title}** | ${it.series} | ${ver} | ${sc} | [${it.card.relPath}](../guides/${it.card.relPath}) | ${descShort} |`
+          `| \`${it.id}\` | ${tag}**${it.title}** | ${it.series} | ${ver} | ${sc} | [${it.card.relPath}](../guides/achievement/${it.card.relPath}) | ${descShort} |`
         )
       }
       lines.push('')
@@ -422,7 +422,7 @@ function maybeInitStatus(outDir, { role, totalCount, finishedCount, unfinished }
         .map((x) => `${x.title}(\`${x.id}\`)`)
         .join('、')
       queueLines.push(
-        `${idx++}. **[\`${d}\`] \`guides/${sdir}/\`**（${sitems.length} 条）— ${preview}${sitems.length > 4 ? ' 等' : ''}`
+        `${idx++}. **[\`${d}\`] \`guides/achievement/${sdir}/\`**（${sitems.length} 条）— ${preview}${sitems.length > 4 ? ' 等' : ''}`
       )
       if (idx > 12) break
     }
@@ -437,7 +437,7 @@ function maybeInitStatus(outDir, { role, totalCount, finishedCount, unfinished }
     `- **最后更新**：${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
     '- **完整匹配清单**：[unfinished-matched.md](unfinished-matched.md)',
     '',
-    '## 近期优先待清队列（自动匹配 `guides/` 卡片，按难度 `L1 → L4` 排序）',
+    '## 近期优先待清队列（自动匹配 `guides/achievement/` 卡片，按难度 `L1 → L4` 排序）',
     ...(queueLines.length
       ? queueLines
       : ['1. 暂未命中已有攻略卡片，请从 `progress/unfinished-matched.md` 挑同系列/同地图成就先建卡。']),

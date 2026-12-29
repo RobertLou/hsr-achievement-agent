@@ -11,7 +11,7 @@
   - <哪类操作耗时最长？为什么？>
 - **已落地的改进（进化记录）**：
   - [ ] 已证实的通用坑点已按主题追加至 `docs/lessons-learned.md`（顺手去重/淘汰旧坑）
-  - [ ] 已通关成就卡片已回写 `guides/<系列目录>/<成就ID>.md`（`verified: true` + 脚本用法）并运行 `python scripts/validate_guides.py --rebuild-index`
+  - [ ] 已通关成就卡片已回写 `guides/achievement/<系列目录>/<成就ID>.md`（`verified: true` + 脚本用法）并运行 `python scripts/validate_guides.py --rebuild-index`
   - [ ] 新增/升级脚本已通过冒烟校验并登记至 `scripts/README.md`
   - [ ] 若本文件超过 5 轮，旧轮次已滚动归档至 `progress/archive/`
 - **下一轮待优化动作**：

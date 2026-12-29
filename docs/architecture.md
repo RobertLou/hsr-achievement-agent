@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     L1["1. 数据与账本层 Data & Tracker (本地私有)\nsync_achievements.mjs / config.local.json -> external_tracker_dir\n全量成就对账 (show_hide=true&need_all=true) / 难度分级匹配"]
-    L2["2. 公共攻略知识层 Guide Verification\nguides/<系列目录>/<成就ID>.md + index.json + bili-guide.mjs + validate_guides.py\n无状态单成就卡片 (YAML难度分级 / 实机验证态 / 关联脚本 / BV来源)"]
+    L2["2. 公共攻略知识层 Guide Verification\nguides/achievement/<系列目录>/<成就ID>.md + index.json + guides/chests/\n无状态结构化卡片 (成就YAML难度/验证态/脚本 + 各图宝箱路线)"]
     L3["3. 低延迟感知与执行控制层 Control & Perception\nnav_ctrl.py + observe.py + loop_runner.py + tools/* + tasks/*\n纯JSON感知 / 光流防卡墙 / OCR点击与刹车 / 2D冻结单步 / 前台窗口锁"]
     L4["4. 个人进度与交接层 Progress & Handover (gitignored)\nprogress/status.md + daily-plan.md + sessions/*.md + retrospectives.md\n记录个人进度 / 停点 / 验收证据 / 复盘"]
 
@@ -26,8 +26,9 @@ flowchart TD
 ### 2. 公共攻略知识层（`guides/`）
 - **职责**：将互联网碎片攻略沉淀为「Agent 可直接照跑」的无状态结构化卡片。
 - **核心约束**：
-  - 按**星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片（`guides/<系列ID>-<官方系列名>/<成就ID>.md`）**组织，YAML 统一标注 `difficulty`（`L1-简单`~`L4-特殊受限`）、`verified`（实机验证状态）与 `scripts`（关联自动化脚本）。
-  - 通过 `node scripts/bili-guide.mjs "<成就名>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证；新增或修改卡片后运行 `python scripts/validate_guides.py --rebuild-index` 自动校验格式并同步 `guides/index.json` 与 `guides/README.md`。
+  - **成就库（`guides/achievement/`）**：按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片（`guides/achievement/<系列ID>-<官方系列名>/<成就ID>.md`），YAML 统一标注 `difficulty`（`L1-简单`~`L4-特殊受限`）、`verified`（实机验证状态）与 `scripts`（关联自动化脚本）。
+  - **宝箱库（`guides/chests/`）**：按星球与子地图组织战利品/宝箱全收集路线（`guides/chests/<星球目录>/<地图名>.md`），便于后续平滑扩展至星铁全功能覆盖。
+  - 通过 `node scripts/bili-guide.mjs "<关键词>"` 在 2–5 秒内拉取 **3 位不同 UP 主**的雪碧图关键帧与热评完成交叉验证；新增或修改卡片后运行 `python scripts/validate_guides.py --rebuild-index` 自动校验格式并同步 `guides/achievement/index.json` 与 `guides/achievement/README.md`。
 
 ### 3. 低延迟感知与执行控制层（`scripts/`）
 - **核心引擎**：`nav_ctrl.py` + `observe.py`（Win32 硬件扫描码键鼠、`SetProcessDPIAware()`、精确前台窗口锁、纯 JSON 感知与 `~45–55 KB` 紧凑拼图）；`hsr_ctrl.ps1` 仅作兜底。

@@ -1,0 +1,42 @@
+name: Validate Guides
+
+on:
+  pull_request:
+    paths:
+      - 'guides/**'
+      - 'templates/**'
+      - 'docs/**'
+      - 'scripts/validate_guides.py'
+      - 'scripts/sync_achievements.mjs'
+      - '.github/workflows/validate-guides.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'guides/**'
+      - 'scripts/validate_guides.py'
+      - 'scripts/sync_achievements.mjs'
+      - '.github/workflows/validate-guides.yml'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate guide cards, chests metadata, privacy & links
+        run: python3 scripts/validate_guides.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify achievement scanner
+        run: node scripts/sync_achievements.mjs --scan-guides-only
