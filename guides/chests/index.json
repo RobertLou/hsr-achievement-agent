@@ -1,5 +1,67 @@
 [
   {
+    "planet": "04-匹诺康尼",
+    "map": "橡木鸣蛀之梦",
+    "version": "3.8",
+    "chests_total": 12,
+    "extra_collectibles": [
+      "王下一桶 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1mvq5BLE5b",
+      "BV1J5qjBBEZk",
+      "BV1rBB5BMEtw",
+      "BV19LqgBkEiM"
+    ],
+    "path": "04-匹诺康尼/橡木鸣蛀之梦.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「云端遗堡」晨昏之眼",
+    "version": "3.3",
+    "chests_total": 34,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1F77BzTEyR",
+      "BV1TzjtzEEwE",
+      "BV1ujJBzRE2m"
+    ],
+    "path": "05-翁法罗斯/「云端遗堡」晨昏之眼.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「酣歌海垠」斯缇科西亚",
+    "version": "3.5",
+    "chests_total": 28,
+    "extra_collectibles": [
+      "贼灵 x3"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1NkbbzEEsA",
+      "BV1o4Yvz4EsB",
+      "BV1gHY4zfEVh",
+      "BV1Unb8zHEaP"
+    ],
+    "path": "05-翁法罗斯/「酣歌海垠」斯缇科西亚.md"
+  },
+  {
     "planet": "06-二相乐园",
     "map": "千星城 · 异容所",
     "version": "4.8",
