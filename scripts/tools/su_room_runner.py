@@ -252,31 +252,50 @@ def pick_blessing_or_curio(
     ):
         return None
 
-    # Card region: 3 cards roughly centered at x=640, 1280, 1920, y=260..1120
+    # Card region: 3-card layout centers at x=640, 1280, 1920; 2-card layout centers at x=960, 1600 (gap at x=1280!)
     if ui_items is not None:
         card_items = [it for it in ui_items if 240 <= it[1] <= 2320 and 260 <= it[2] <= 1120]
     else:
         card_items = ctx.ocr_screen(im, scale=0.5, region=(240, 260, 2320, 1120))
-    buckets: dict[int, list[str]] = {0: [], 1: [], 2: []}
-    for txt, cx, cy, _ in card_items:
-        if cx < 960:
-            buckets[0].append(txt)
-        elif cx < 1600:
-            buckets[1].append(txt)
-        else:
-            buckets[2].append(txt)
 
-    best_idx = 1  # center card default
-    best_score = -1
-    for idx, texts in buckets.items():
-        joined = " ".join(texts)
-        score = sum(1 for kw in prefer_keywords if kw and kw in joined)
-        if score > best_score:
-            best_score = score
-            best_idx = idx
+    has_center_card = any(1140 <= it[1] <= 1420 for it in card_items)
+    if not has_center_card and len(card_items) >= 2:
+        # 2-card layout (e.g. UD 选择组件 / G&G 选择回响构音)
+        buckets2: dict[int, list[tuple[str, int]]] = {0: [], 1: []}
+        for txt, cx, cy, _ in card_items:
+            buckets2[0 if cx < 1280 else 1].append((txt, cx))
+        best_idx = 0
+        best_score = -1
+        for idx, pairs in buckets2.items():
+            joined = " ".join(p[0] for p in pairs)
+            score = sum(1 for kw in prefer_keywords if kw and kw in joined)
+            if score > best_score and pairs:
+                best_score = score
+                best_idx = idx
+        xs = [p[1] for p in buckets2[best_idx]]
+        click_x = int(sorted(xs)[len(xs) // 2]) if xs else (960 if best_idx == 0 else 1600)
+    else:
+        buckets: dict[int, list[tuple[str, int]]] = {0: [], 1: [], 2: []}
+        for txt, cx, cy, _ in card_items:
+            if cx < 960:
+                buckets[0].append((txt, cx))
+            elif cx < 1600:
+                buckets[1].append((txt, cx))
+            else:
+                buckets[2].append((txt, cx))
+        best_idx = 1  # center card default
+        best_score = -1
+        for idx, pairs in buckets.items():
+            joined = " ".join(p[0] for p in pairs)
+            score = sum(1 for kw in prefer_keywords if kw and kw in joined)
+            if score > best_score:
+                best_score = score
+                best_idx = idx
+        card_xs = [640, 1280, 1920]
+        xs = [p[1] for p in buckets[best_idx]]
+        click_x = int(sorted(xs)[len(xs) // 2]) if xs else card_xs[best_idx]
 
-    card_xs = [640, 1280, 1920]
-    ctx.click(card_xs[best_idx], 620, post_ms=450)
+    ctx.click(click_x, 620, post_ms=450)
     im2 = ctx.grab_pil()
     bot2 = ctx.ocr_screen(im2, scale=0.5, region=(800, 1140, 2560, 1440))
     c2 = find_text_item(bot2, ("确认", "确定"))
@@ -286,7 +305,7 @@ def pick_blessing_or_curio(
         ctx.click(2278, 1296, post_ms=700)
     else:
         ctx.click(1280, 1260, post_ms=700)
-    return f"picked_card_{best_idx}(title={title_hit[0]},score={best_score})"
+    return f"picked_card_{best_idx}(title={title_hit[0]},x={click_x},score={best_score})"
 
 
 def find_bright_portal_dx(im) -> int:

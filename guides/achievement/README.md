@@ -2,7 +2,7 @@
 
 本目录采用 **「按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片 + 难度分级 + 实机验证状态 + 脚本直链」** 结构，完全无状态（不含个人账号完成勾选），方便 AI 按成就 ID 精准读取与社区多人零冲突共建。
 
-- **实机验证覆盖**：✅ 实机验证通关 **102** 条 / 🟡 仅视频核对·待实机验证 **39** 条（共 **141** 条，其中 **61** 条已挂载自动化脚本）
+- **实机验证覆盖**：✅ 实机验证通关 **106** 条 / 🟡 仅视频核对·待实机验证 **35** 条（共 **141** 条，其中 **61** 条已挂载自动化脚本）
 
 ## 难度分级标准
 
@@ -20,8 +20,8 @@
 | `404-众秘探奇/` | **16** | ✅ 11 / 🟡 5 | [_overview.md](404-众秘探奇/_overview.md) | 3 / 5 / 8 / 0 |
 | `405-与你同行的回忆/` | **66** | ✅ 55 / 🟡 11 | — | 35 / 18 / 6 / 7 |
 | `407-战意奔涌/` | **26** | ✅ 20 / 🟡 6 | [_overview.md](407-战意奔涌/_overview.md) | 8 / 14 / 2 / 2 |
-| `408-瞬息欢愉/` | **4** | ✅ 2 / 🟡 2 | — | 1 / 1 / 0 / 2 |
-| `409-果壳中的宇宙/` | **29** | ✅ 14 / 🟡 15 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 4 |
+| `408-瞬息欢愉/` | **4** | ✅ 3 / 🟡 1 | — | 1 / 1 / 0 / 2 |
+| `409-果壳中的宇宙/` | **29** | ✅ 17 / 🟡 12 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 4 |
 
 > 机器可读全量索引见 [index.json](index.json)；新增/修改卡片后请运行 `python scripts/validate_guides.py --rebuild-index` 自动校验并同步索引与本页（新卡片模板见 [templates/guide-card.md](../../templates/guide-card.md)）。
 
@@ -157,7 +157,7 @@
 | `4083501` | 帮帮我，大师兄！ | `L1-简单` | ✅ 已验证 | 🔒 | `combat` | — | [4083501.md](408-瞬息欢愉/4083501.md) |
 | `4083203` | AA制 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) | [4083203.md](408-瞬息欢愉/4083203.md) |
 | `4082608` | 致世界上的另一个我 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `manual` | — | [4082608.md](408-瞬息欢愉/4082608.md) |
-| `4082707` | 速喜朱雀吉行方 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `nav` | — | [4082707.md](408-瞬息欢愉/4082707.md) |
+| `4082707` | 速喜朱雀吉行方 | `L4-特殊受限` | ✅ 已验证 | 🔒 | `nav` | — | [4082707.md](408-瞬息欢愉/4082707.md) |
 
 ## 409-果壳中的宇宙（29 条）
 
@@ -166,7 +166,7 @@
 | `4092919` | 出卖月亮的人 | `L2-中等` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092919.md](409-果壳中的宇宙/4092919.md) |
 | `4092936` | 正态分布 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092936.md](409-果壳中的宇宙/4092936.md) |
 | `4092941` | 灭绝令 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092941.md](409-果壳中的宇宙/4092941.md) |
-| `4093605` | 不完美学者 | `L2-中等` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4093605.md](409-果壳中的宇宙/4093605.md) |
+| `4093605` | 不完美学者 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4093605.md](409-果壳中的宇宙/4093605.md) |
 | `4093610` | 学习成为「我」 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) / [`su_ud_overwrite.py`](../../scripts/tools/su_ud_overwrite.py) | [4093610.md](409-果壳中的宇宙/4093610.md) |
 | `4093611` | 帝国炼金师 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4093611.md](409-果壳中的宇宙/4093611.md) |
 | `4093621` | 1：4：9 | `L2-中等` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4093621.md](409-果壳中的宇宙/4093621.md) |
@@ -181,12 +181,12 @@
 | `4092915` | 变化的位面 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092915.md](409-果壳中的宇宙/4092915.md) |
 | `4092916` | 杀猪盘 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092916.md](409-果壳中的宇宙/4092916.md) |
 | `4092917` | 星港管制员 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092917.md](409-果壳中的宇宙/4092917.md) |
-| `4092918` | 前往端点星 | `L3-困难` | 🟡 待实机 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092918.md](409-果壳中的宇宙/4092918.md) |
+| `4092918` | 前往端点星 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092918.md](409-果壳中的宇宙/4092918.md) |
 | `4092920` | 翠鸟董事会专员 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092920.md](409-果壳中的宇宙/4092920.md) |
 | `4092921` | 时间足够你玩 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092921.md](409-果壳中的宇宙/4092921.md) |
 | `4092923` | 商人与炼金术士之门 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092923.md](409-果壳中的宇宙/4092923.md) |
 | `4092924` | 黑塔的宝藏 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092924.md](409-果壳中的宇宙/4092924.md) |
-| `4092934` | 古旧空间的钥匙 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092934.md](409-果壳中的宇宙/4092934.md) |
+| `4092934` | 古旧空间的钥匙 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092934.md](409-果壳中的宇宙/4092934.md) |
 | `4092935` | 诅咒之王 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092935.md](409-果壳中的宇宙/4092935.md) |
 | `4092603` | 心房客 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092603.md](409-果壳中的宇宙/4092603.md) |
 | `4092618` | 手可摘星辰 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092618.md](409-果壳中的宇宙/4092618.md) |

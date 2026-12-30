@@ -1960,7 +1960,7 @@
     "series": "瞬息欢愉",
     "series_id": "408",
     "difficulty": "L4-特殊受限",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "nav",
     "scripts": [],
@@ -2030,7 +2030,7 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L2-中等",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "script",
     "scripts": [
@@ -2268,13 +2268,17 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "script",
     "scripts": [
       "scripts/tools/su_room_runner.py"
     ],
-    "bvids": [],
+    "bvids": [
+      "BV1et421L7Y8",
+      "BV1Y64y1N7A3",
+      "BV1Lc41187RZ"
+    ],
     "path": "409-果壳中的宇宙/4092918.md"
   },
   {
@@ -2348,13 +2352,15 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "script",
     "scripts": [
       "scripts/tools/su_room_runner.py"
     ],
-    "bvids": [],
+    "bvids": [
+      "BV1AG411z7Up"
+    ],
     "path": "409-果壳中的宇宙/4092934.md"
   },
   {
