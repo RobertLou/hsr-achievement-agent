@@ -13,6 +13,7 @@
 | **寰宇蝗灾极难长周期凹图成就（如「铁血战士」40 战）** | **外部专项挂机工具**（如模拟权杖 `Simulated_Scepter`） | 专精智能择路、精准索敌与提前轮回重开，零 Token 长时间挂机 |
 | **隐藏成就查漏 / 新版本地图寻箱 / 2D JUMP 机关 / 一次性解谜与活动小游戏 / 任务总编排** | **本仓库 AI Agent**（`guides/` + `nav_ctrl.py` + `chest_hunter.py` 等） | 高度非标、需 3 视频交叉核对与视觉推理，AI 优势区间 |
 | **成就进度导入 / 角色面板同步** | **第三方标准数据导出 + 本仓库 `sync_achievements.mjs`** | 免手录、零 Cookie 门槛 |
+| **战前行动值排轴 / 配速与伤害试算（高难 0T / 复杂战斗成就）** | **外部排轴推演工具**（如绯绯狐工具箱 `feifeifox.com`） | 战前精确推演出手顺序与斩杀线，再交由本仓库落地实机操作 |
 
 ---
 
@@ -34,6 +35,7 @@
 | **三月七小助手（March7thAssistant / M7A）** | [moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant) | GPL-3.0 | 每日实训、清体力、日常委托、差分/模拟宇宙、货币战争（规则机挂机）、混沌/虚构/末日、锄大地、兑换码、角色面板导出 | 按任务而定（需显式授权） | [march7th-assistant.md](march7th-assistant.md) |
 | **货币战争 Agent（cwagent）** | [64673a/hsr-currency-wars-agent](https://github.com/64673a/hsr-currency-wars-agent) | GPL-3.0 | 基于 MCP 的 LLM 货币战争自主游玩、高难冲分（如 A8-1）、临场转阵与跨机远程接手 | 否（0 体力免费玩法） | [cwagent.md](cwagent.md) |
 | **模拟权杖（Simulated_Scepter）** | [syfoud/Simulated_Scepter](https://github.com/syfoud/Simulated_Scepter) | AGPL-3.0 | 专攻寰宇蝗灾极难成就「铁血战士」（40 战自动择路与提前轮回）、弹指一挥、货币战争图鉴自动收集 | 否（0 体力免费玩法） | [simulated-scepter.md](simulated-scepter.md) |
+| **绯绯狐工具箱（FeifeiFox Toolbox）** | [Ca5tor1ce-vesna/feifeifox-toolbox](https://github.com/Ca5tor1ce-vesna/feifeifox-toolbox) | 免费闭源（Release 仓） | 战前手动/自动排轴、行动值配速推演、角色配装伤害试算与一图流分享（无 CLI，不控游戏窗口） | 否（离线/网页推演） | [feifeifox-toolbox.md](feifeifox-toolbox.md) |
 
 ---
 
