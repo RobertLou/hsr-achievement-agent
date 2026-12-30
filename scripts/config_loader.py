@@ -35,10 +35,15 @@ PROFILE_DEFAULTS: dict[str, Any] = {
 }
 
 DEFAULTS: dict[str, Any] = {
+    "backend": "win32",
     "game_exe_path": "",
     "external_tracker_dir": "",
     "bili_cookie_file": "",
     "resolution": [2560, 1440],
+    "android_adb_serial": "",
+    "android_display_spec": "1280x720/240",
+    "android_scrcpy_jar": "",
+    "android_cmd_port": 27190,
 }
 
 
@@ -59,14 +64,19 @@ def load_config() -> dict[str, Any]:
     cfg.update(_read_json(LOCAL_CONFIG_PATH))
 
     env_map = {
+        "HSR_BACKEND": "backend",
         "HSR_GAME_EXE": "game_exe_path",
         "HSR_TRACKER_DIR": "external_tracker_dir",
         "BILI_COOKIE_FILE": "bili_cookie_file",
+        "HSR_ANDROID_SERIAL": "android_adb_serial",
+        "HSR_ANDROID_DISPLAY": "android_display_spec",
+        "HSR_ANDROID_SCRCPY_JAR": "android_scrcpy_jar",
+        "HSR_ANDROID_CMD_PORT": "android_cmd_port",
     }
     for env_key, cfg_key in env_map.items():
         val = os.environ.get(env_key, "").strip()
         if val:
-            cfg[cfg_key] = val
+            cfg[cfg_key] = int(val) if cfg_key == "android_cmd_port" and val.isdigit() else val
     return cfg
 
 
@@ -93,6 +103,30 @@ def get_external_tracker_dir() -> str:
 
 def get_bili_cookie_file() -> str:
     return _resolve_optional_path(get_config("bili_cookie_file", ""))
+
+
+def get_backend() -> str:
+    val = str(get_config("backend", "win32") or "win32").strip().lower()
+    return val if val in ("win32", "android_scrcpy") else "win32"
+
+
+def get_android_adb_serial() -> str:
+    return str(get_config("android_adb_serial", "") or "").strip()
+
+
+def get_android_display_spec() -> str:
+    return str(get_config("android_display_spec", "1280x720/240") or "1280x720/240").strip()
+
+
+def get_android_scrcpy_jar() -> str:
+    return _resolve_optional_path(get_config("android_scrcpy_jar", ""))
+
+
+def get_android_cmd_port() -> int:
+    try:
+        return int(get_config("android_cmd_port", 27190))
+    except Exception:
+        return 27190
 
 
 def get_resolution() -> tuple[int, int]:
@@ -147,9 +181,13 @@ if __name__ == "__main__":
     cfg = load_config()
     summary = {
         "config_source": "config.local.json" if os.path.exists(LOCAL_CONFIG_PATH) else "config.example.json",
+        "backend": get_backend(),
         "game_exe_exists": bool(get_game_exe_path() and os.path.exists(get_game_exe_path())),
         "external_tracker_exists": bool(get_external_tracker_dir() and os.path.exists(get_external_tracker_dir())),
         "bili_cookie_exists": bool(get_bili_cookie_file() and os.path.exists(get_bili_cookie_file())),
+        "android_serial_configured": bool(get_android_adb_serial()),
+        "android_display_spec": get_android_display_spec(),
+        "android_scrcpy_jar_exists": bool(get_android_scrcpy_jar() and os.path.exists(get_android_scrcpy_jar())),
         "resolution": list(get_resolution()),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))

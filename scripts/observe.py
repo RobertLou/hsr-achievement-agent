@@ -36,10 +36,51 @@ except Exception:
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import config_loader  # noqa: E402
+import ui_coords  # noqa: E402
+
 F_TEMPLATE_PATH = os.path.join(SCRIPT_DIR, "f_template.json")
+ANDROID_F_TEMPLATE_PATH = os.path.join(SCRIPT_DIR, "f_template_android_a.json")
 DEFAULT_OUT = os.path.join(ROOT_DIR, "cache", "observe", "latest.jpg")
 ACH_CAPTURE_DIR = os.path.join(ROOT_DIR, "cache", "observe", "achievements")
 LAST_MINIMAP_PATH = os.path.join(ROOT_DIR, "cache", "observe", ".last_minimap.npz")
+
+
+def _is_android() -> bool:
+    return config_loader.get_backend() == "android_scrcpy"
+
+
+def _active_f_template_path() -> str:
+    if _is_android() and os.path.exists(ANDROID_F_TEMPLATE_PATH):
+        return ANDROID_F_TEMPLATE_PATH
+    return F_TEMPLATE_PATH
+
+
+def _scaled_roi(im: Image.Image, roi_name: str, pc_default: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    w, h = im.size
+    if _is_android():
+        layout = ui_coords.load_ui_layout()
+        ref = layout.get("reference_resolution") or [1280, 720]
+        rw, rh = float(ref[0]), float(ref[1])
+        rois = layout.get("rois") or {}
+        raw = rois.get(roi_name)
+        if isinstance(raw, (list, tuple)) and len(raw) >= 4:
+            x1, y1, x2, y2 = float(raw[0]), float(raw[1]), float(raw[2]), float(raw[3])
+            return (
+                int(round(x1 * w / rw)),
+                int(round(y1 * h / rh)),
+                int(round(x2 * w / rw)),
+                int(round(y2 * h / rh)),
+            )
+    x1, y1, x2, y2 = pc_default
+    return (
+        int(round(x1 * w / 2560.0)),
+        int(round(y1 * h / 1440.0)),
+        int(round(x2 * w / 2560.0)),
+        int(round(y2 * h / 1440.0)),
+    )
 
 try:
     ctypes.windll.user32.SetProcessDPIAware()
@@ -99,7 +140,8 @@ def detect_minimap_heading(im: Image.Image) -> tuple[float, float]:
         _CHEVRON_TEMPLATES = [(deg, _make_chevron(deg, 33)) for deg in range(0, 360, 3)]
 
     w, h = im.size
-    cx0, cy0 = 188.0 * w / 2560.0, 202.0 * h / 1440.0
+    mx1, my1, mx2, my2 = _scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+    cx0, cy0 = (mx1 + mx2) / 2.0, (my1 + my2) / 2.0
     half = 16.5 * w / 1920.0
     crop = im.crop((cx0 - half, cy0 - half, cx0 + half, cy0 + half)).resize((33, 33), Image.BILINEAR)
     raw = [1 if (b > 190 and g > 140 and r < 100 and (b - r) > 100) else 0 for (r, g, b) in crop.get_flattened_data()]
@@ -159,7 +201,8 @@ def detect_minimap_camera(im: Image.Image) -> tuple[float, float]:
         return -1.0, 0.0
     w, h = im.size
     sx, sy = w / 2560.0, h / 1440.0
-    cx, cy = 188.0 * sx, 202.0 * sy
+    mx1, my1, mx2, my2 = _scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+    cx, cy = (mx1 + mx2) / 2.0, (my1 + my2) / 2.0
     r_in = max(8.0, 24.0 * sx)
     r_out = max(24.0, 74.0 * sx)
     x0 = max(0, int(cx - r_out - 2))
@@ -213,9 +256,10 @@ def detect_minimap_camera(im: Image.Image) -> tuple[float, float]:
 
 
 def detect_f_prompt(im: Image.Image) -> tuple[bool, float]:
-    if not os.path.exists(F_TEMPLATE_PATH):
+    tpl_path = _active_f_template_path()
+    if not os.path.exists(tpl_path):
         return False, 0.0
-    with open(F_TEMPLATE_PATH, "r", encoding="utf-8") as f:
+    with open(tpl_path, "r", encoding="utf-8") as f:
         tpl = json.load(f)
     w, h = im.size
     sx = w / float(tpl["ref_width"])
@@ -236,8 +280,34 @@ def detect_f_prompt(im: Image.Image) -> tuple[bool, float]:
 def _get_ocr():
     global _RAPID_OCR
     if _RAPID_OCR is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _RAPID_OCR = RapidOCR()
+        try:
+            from rapidocr_onnxruntime import RapidOCR
+            _RAPID_OCR = RapidOCR()
+        except ImportError:
+            import logging
+            from rapidocr import RapidOCR
+
+            logging.getLogger("RapidOCR").setLevel(logging.ERROR)
+
+            class _RapidOCRv3Compat:
+                def __init__(self):
+                    self._engine = RapidOCR()
+
+                def __call__(self, img):
+                    out = self._engine(img)
+                    if out is None or not getattr(out, "txts", None):
+                        return None, None
+                    boxes = getattr(out, "boxes", None)
+                    txts = out.txts
+                    scores = getattr(out, "scores", None)
+                    items = []
+                    for i, txt in enumerate(txts):
+                        box = boxes[i].tolist() if (boxes is not None and hasattr(boxes[i], "tolist")) else (boxes[i] if boxes is not None else [])
+                        sc = float(scores[i]) if scores is not None else 1.0
+                        items.append([box, str(txt), sc])
+                    return items, getattr(out, "elapse", None)
+
+            _RAPID_OCR = _RapidOCRv3Compat()
     return _RAPID_OCR
 
 
@@ -249,8 +319,7 @@ def ocr_f_prompt_text(im: Image.Image) -> str | None:
         ocr = _get_ocr()
         w, h = im.size
         # F-key icon sits near x~1440..1505; prompt label text sits to the right (x~1495..2130, y~760..900)
-        fx1, fy1 = int(1470 * w / 2560), int(760 * h / 1440)
-        fx2, fy2 = int(2130 * w / 2560), int(900 * h / 1440)
+        fx1, fy1, fx2, fy2 = _scaled_roi(im, "f_prompt_3d", (1470, 760, 2130, 900))
         crop = im.crop((fx1, fy1, fx2, fy2))
         arr = np.array(crop)
         res, _ = ocr(arr)
@@ -538,8 +607,7 @@ def compute_minimap_motion(im: Image.Image, heading_iou: float, reset: bool = Fa
         return None, None, None
 
     w, h = im.size
-    mx1, my1 = int(28 * w / 2560), int(42 * h / 1440)
-    mx2, my2 = int(348 * w / 2560), int(362 * h / 1440)
+    mx1, my1, mx2, my2 = _scaled_roi(im, "minimap_box", (28, 42, 348, 362))
     mm_gray = np.array(im.crop((mx1, my1, mx2, my2)).resize((160, 160), Image.BILINEAR).convert("L"), dtype=np.float32)
 
     # High-pass filter + smooth cosine ring taper (avoids locking onto hard mask edges, excludes central player arrow)
@@ -595,8 +663,8 @@ def build_composite(
     camera_snr: float = 0.0,
 ) -> float:
     w, h = im.size
-    mx1, my1, mx2, my2 = int(28 * w / 2560), int(42 * h / 1440), int(348 * w / 2560), int(362 * h / 1440)
-    fx1, fy1, fx2, fy2 = int(1410 * w / 2560), int(760 * h / 1440), int(2130 * w / 2560), int(900 * h / 1440)
+    mx1, my1, mx2, my2 = _scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+    fx1, fy1, fx2, fy2 = _scaled_roi(im, "f_prompt_3d", (1410, 760, 2130, 900))
 
     if hq:
         mm_sz = 360
@@ -715,11 +783,20 @@ def main():
     parser.add_argument("--no-ach-save", action="store_true", help="Do not auto-save screenshot when achievement banner is detected")
     args = parser.parse_args()
 
-    fg = "" if args.image else get_foreground_title()
-    is_game = True if args.image else (fg.strip() in ("崩坏：星穹铁道", "Honkai: Star Rail"))
+    android_mode = _is_android()
     if args.image:
+        fg = ""
+        is_game = True
         im = Image.open(args.image).convert("RGB")
+    elif android_mode:
+        from backends import android_scrcpy as and_b
+
+        fg = "android_scrcpy"
+        is_game = True
+        im = and_b.capture_pil_image()
     else:
+        fg = get_foreground_title()
+        is_game = fg.strip() in ("崩坏：星穹铁道", "Honkai: Star Rail")
         try:
             tools_dir = os.path.join(SCRIPT_DIR, "tools")
             if tools_dir not in sys.path:

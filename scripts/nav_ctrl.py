@@ -54,21 +54,30 @@ if SCRIPT_DIR not in sys.path:
 import config_loader
 import ui_coords
 
-from win_capture import (
-    FastScreenGrabber,
-    get_foreground_title,
-    get_hsr_client_rect,
-    get_screen_size,
-    is_admin,
-    is_hsr_foreground,
-)
+if config_loader.get_backend() == "android_scrcpy" or sys.platform != "win32":
+    user32 = None
+    kernel32 = None
+    FastScreenGrabber = None
+    get_foreground_title = None
+    get_hsr_client_rect = None
+    get_screen_size = None
+    is_admin = None
+    is_hsr_foreground = None
+else:
+    from win_capture import (
+        FastScreenGrabber,
+        get_foreground_title,
+        get_hsr_client_rect,
+        get_screen_size,
+        is_admin,
+        is_hsr_foreground,
+    )
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
 import observe as obs_mod
 
 CAL_PATH = os.path.join(SCRIPT_DIR, "calibration.json")
 F_TPL_PATH = os.path.join(SCRIPT_DIR, "f_template.json")
-
-user32 = ctypes.windll.user32
-kernel32 = ctypes.windll.kernel32
 
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
@@ -982,6 +991,10 @@ def main():
     parser.add_argument("--save-observe", action="store_true", help="Also save compact composite latest.jpg when --observe is set")
     parser.add_argument("--hq", action="store_true", help="Save HQ composite when --save-observe is set")
     args = parser.parse_args()
+    if config_loader.get_backend() == "android_scrcpy":
+        from backends import nav_android
+
+        sys.exit(nav_android.dispatch(args))
 
     px_per_deg, turn_step_px = load_calibration()
     default_move_key = "w" if args.no_sprint else "w+shift"
