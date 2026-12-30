@@ -83,38 +83,7 @@ def save_compact_rgb(im: Image.Image, out_path: pathlib.Path, size: tuple[int, i
     im.resize(size, Image.BILINEAR).save(out_path, quality=72)
 
 
-def _parse_counter_tokens(raw_texts: list[str]) -> tuple[int, int] | None:
-    """Parse (current, total) robustly from RapidOCR output tokens."""
-    joined = " ".join(raw_texts)
-    # 1. Exact slash match when valid (0 <= cur <= tot)
-    m = re.search(r"(\d+)\s*[/|lI]\s*(\d+)", joined)
-    if m:
-        cur, tot = int(m.group(1)), int(m.group(2))
-        if 0 <= cur <= tot and tot > 0:
-            return cur, tot
-        # 2. Overlapping det-box repair: e.g. ["26 / 2", "26"] or ["32/3", "32"]
-        if len(raw_texts) >= 2:
-            prefix = m.group(2)
-            for tok in raw_texts[1:]:
-                m2 = re.fullmatch(r"\d+", tok.strip())
-                if m2 and tok.strip().startswith(prefix):
-                    tot2 = int(tok.strip())
-                    if 0 <= cur <= tot2 and tot2 > 0:
-                        return cur, tot2
-
-    # 3. Cleanly split two numeric boxes: e.g. ["23 /", "23"] or ["31", "31"]
-    nums = [int(n) for n in re.findall(r"\d+", joined)]
-    if len(nums) == 2 and 0 <= nums[0] <= nums[1] and nums[1] > 0:
-        return nums[0], nums[1]
-
-    # 4. Single-digit slash misread as '1' or '7' on low-res thumbnails (e.g. "818" -> 8/8)
-    if len(nums) == 1:
-        s = str(nums[0])
-        if len(s) == 3 and s[1] in ("1", "7"):
-            a, b = int(s[0]), int(s[2])
-            if 0 <= a <= b and b > 0:
-                return a, b
-    return None
+from ui_coords import parse_chest_counter_tokens as _parse_counter_tokens  # noqa: E402
 
 
 def ocr_map_chest_counter(full_im: Image.Image) -> dict:

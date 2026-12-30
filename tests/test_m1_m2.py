@@ -137,22 +137,16 @@ class TestThirdPartyAchievementImport(unittest.TestCase):
 
 class TestLiveRegressionFixes(unittest.TestCase):
     def test_teleport_ordinal_suffix_no_collision(self):
-        sys.path.insert(0, str(SCRIPTS_DIR / "tools"))
-        import teleport as tp
-
-        self.assertEqual(tp.text_match_score("阴寒狱·其一", "阴寒狱·其一"), 1.0)
-        self.assertLess(tp.text_match_score("阴寒狱·其二", "阴寒狱·其一"), 0.5)
-        self.assertLess(tp.text_match_score("2层", "1层"), 0.5)
+        self.assertEqual(ui_coords.text_match_score("阴寒狱·其一", "阴寒狱·其一"), 1.0)
+        self.assertLess(ui_coords.text_match_score("阴寒狱·其二", "阴寒狱·其一"), 0.5)
+        self.assertLess(ui_coords.text_match_score("2层", "1层"), 0.5)
 
     def test_chest_counter_overlap_repair(self):
-        sys.path.insert(0, str(SCRIPTS_DIR / "tools"))
-        import chest_hunter as ch
-
-        self.assertEqual(ch._parse_counter_tokens(["26 / 2", "26"]), (26, 26))
-        self.assertEqual(ch._parse_counter_tokens(["32/3", "32"]), (32, 32))
-        self.assertEqual(ch._parse_counter_tokens(["23 /", "23"]), (23, 23))
-        self.assertEqual(ch._parse_counter_tokens(["818"]), (8, 8))
-        self.assertEqual(ch._parse_counter_tokens(["31", "31"]), (31, 31))
+        self.assertEqual(ui_coords.parse_chest_counter_tokens(["26 / 2", "26"]), (26, 26))
+        self.assertEqual(ui_coords.parse_chest_counter_tokens(["32/3", "32"]), (32, 32))
+        self.assertEqual(ui_coords.parse_chest_counter_tokens(["23 /", "23"]), (23, 23))
+        self.assertEqual(ui_coords.parse_chest_counter_tokens(["818"]), (8, 8))
+        self.assertEqual(ui_coords.parse_chest_counter_tokens(["31", "31"]), (31, 31))
 
 
 if __name__ == "__main__":

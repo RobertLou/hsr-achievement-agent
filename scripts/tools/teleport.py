@@ -89,54 +89,11 @@ PLANET_ALIASES: dict[str, list[str]] = {
     "列车": ["星穹列车"],
 }
 
-# Punctuation/noise stripped during fuzzy Chinese/English OCR comparison
-_STRIP_RE = re.compile(r"[\s·•・\-—_「」『』《》【】\[\]()（）<>.,，。!！?？:：'\"`~～™]+")
-
-
-def norm_text(s: str) -> str:
-    return _STRIP_RE.sub("", s or "").lower()
-
-
-_ORDINAL_RE = re.compile(r"(其[一二三四五六七八九十]|[一二三四五六七八九十]层|\d+|东|西|南|北|上|下|中)")
-
-
-def _has_ordinal_conflict(a: str, b: str) -> bool:
-    """Return True if both strings carry distinct trailing/distinguishing ordinal tokens (e.g. 其一 vs 其二)."""
-    oa = _ORDINAL_RE.findall(a)
-    ob = _ORDINAL_RE.findall(b)
-    if oa and ob and oa[-1] != ob[-1]:
-        return True
-    return False
-
-
-def text_match_score(observed: str, target: str) -> float:
-    """Return similarity score in [0.0, 1.0]; >= 0.72 is treated as a strong match."""
-    a = norm_text(observed)
-    b = norm_text(target)
-    if not a or not b:
-        return 0.0
-    if a == b:
-        return 1.0
-    if _has_ordinal_conflict(a, b):
-        # Never confuse 阴寒狱·其一 with 阴寒狱·其二 or 1层 with 2层
-        return min(0.42, difflib.SequenceMatcher(None, a, b).ratio() * 0.5)
-    if b in a:
-        # Reward exact substring match, slightly penalize long noisy containers
-        return max(0.86, min(0.99, len(b) / max(1, len(a)) + 0.35))
-    if a in b and len(a) >= max(2, len(b) - 1):
-        return 0.85
-    # SequenceMatcher handles 1-char OCR confusion (e.g. 阀/阁, 甜/恬)
-    ratio = difflib.SequenceMatcher(None, a, b).ratio()
-    # Bonus if sliding window of target length inside observed matches well
-    if len(a) > len(b) >= 2:
-        best_win = 0.0
-        for i in range(0, len(a) - len(b) + 1):
-            sub = a[i : i + len(b)]
-            r = difflib.SequenceMatcher(None, sub, b).ratio()
-            if r > best_win:
-                best_win = r
-        ratio = max(ratio, best_win)
-    return round(ratio, 3)
+from ui_coords import (  # noqa: E402
+    has_ordinal_conflict as _has_ordinal_conflict,
+    norm_text,
+    text_match_score,
+)
 
 
 def planet_keywords(planet: str) -> list[str]:

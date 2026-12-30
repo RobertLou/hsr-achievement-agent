@@ -9,9 +9,11 @@ centralizes UI layout coordinates (config/ui_layout.json), and provides:
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import pathlib
+import re
 import sys
 from typing import Any
 
@@ -183,3 +185,85 @@ def check_kill_switch(check_corner: bool = True) -> None:
         cx, cy = get_cursor_pos()
         if 0 <= cx <= 4 and 0 <= cy <= 4:
             raise KillSwitchError(f"ERR:KILL_SWITCH_TRIGGERED:TOP_LEFT_CORNER({cx},{cy})")
+
+
+# ---------------------------------------------------------------------------
+# Pure-stdlib UI text matching & counter parsing helpers (shared across tools
+# and runnable in zero-dependency CI environments such as ubuntu-latest).
+# ---------------------------------------------------------------------------
+_STRIP_RE = re.compile(r"[\s·•・\-—_「」『』《》【】\[\]()（）<>.,，。!！?？:：'\"`~～™]+")
+_ORDINAL_RE = re.compile(r"(其[一二三四五六七八九十]|[一二三四五六七八九十]层|\d+|东|西|南|北|上|下|中)")
+
+
+def norm_text(s: str) -> str:
+    return _STRIP_RE.sub("", s or "").lower()
+
+
+def has_ordinal_conflict(a: str, b: str) -> bool:
+    """Return True if both strings carry distinct trailing/distinguishing ordinal tokens (e.g. 其一 vs 其二)."""
+    oa = _ORDINAL_RE.findall(a)
+    ob = _ORDINAL_RE.findall(b)
+    if oa and ob and oa[-1] != ob[-1]:
+        return True
+    return False
+
+
+def text_match_score(observed: str, target: str) -> float:
+    """Return similarity score in [0.0, 1.0]; >= 0.72 is treated as a strong match."""
+    a = norm_text(observed)
+    b = norm_text(target)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    if has_ordinal_conflict(a, b):
+        # Never confuse 阴寒狱·其一 with 阴寒狱·其二 or 1层 with 2层
+        return min(0.42, difflib.SequenceMatcher(None, a, b).ratio() * 0.5)
+    if b in a:
+        return max(0.86, min(0.99, len(b) / max(1, len(a)) + 0.35))
+    if a in b and len(a) >= max(2, len(b) - 1):
+        return 0.85
+    ratio = difflib.SequenceMatcher(None, a, b).ratio()
+    if len(a) > len(b) >= 2:
+        best_win = 0.0
+        for i in range(0, len(a) - len(b) + 1):
+            sub = a[i : i + len(b)]
+            r = difflib.SequenceMatcher(None, sub, b).ratio()
+            if r > best_win:
+                best_win = r
+        ratio = max(ratio, best_win)
+    return round(ratio, 3)
+
+
+def parse_chest_counter_tokens(raw_texts: list[str]) -> tuple[int, int] | None:
+    """Parse (current, total) robustly from RapidOCR output tokens."""
+    joined = " ".join(raw_texts)
+    # 1. Exact slash match when valid (0 <= cur <= tot)
+    m = re.search(r"(\d+)\s*[/|lI]\s*(\d+)", joined)
+    if m:
+        cur, tot = int(m.group(1)), int(m.group(2))
+        if 0 <= cur <= tot and tot > 0:
+            return cur, tot
+        # 2. Overlapping det-box repair: e.g. ["26 / 2", "26"] or ["32/3", "32"]
+        if len(raw_texts) >= 2:
+            prefix = m.group(2)
+            for tok in raw_texts[1:]:
+                m2 = re.fullmatch(r"\d+", tok.strip())
+                if m2 and tok.strip().startswith(prefix):
+                    tot2 = int(tok.strip())
+                    if 0 <= cur <= tot2 and tot2 > 0:
+                        return cur, tot2
+
+    # 3. Cleanly split two numeric boxes: e.g. ["23 /", "23"] or ["31", "31"]
+    nums = [int(n) for n in re.findall(r"\d+", joined)]
+    if len(nums) == 2 and 0 <= nums[0] <= nums[1] and nums[1] > 0:
+        return nums[0], nums[1]
+
+    # 4. Single-digit slash misread as '1' or '7' on low-res thumbnails (e.g. "818" -> 8/8)
+    if len(nums) == 1:
+        s = str(nums[0])
+        if len(s) == 3 and s[1] in ("1", "7"):
+            a, b = int(s[0]), int(s[2])
+            if 0 <= a <= b and b > 0:
+                return a, b
+    return None
