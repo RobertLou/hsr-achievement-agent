@@ -8,13 +8,18 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$env:PYTHONUTF8 = "1"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$rootDir = Split-Path -Parent $scriptDir
+$venvPy = Join-Path $rootDir ".venv\Scripts\python.exe"
+$py = if (Test-Path $venvPy) { $venvPy } else { "python" }
 $ctrl = Join-Path $scriptDir "hsr_ctrl.ps1"
 $obs = Join-Path $scriptDir "observe.py"
 $calPath = Join-Path $scriptDir "calibration.json"
 
 function Get-Obs {
-    $raw = python $obs --json
+    $raw = & $py $obs --json
     if ($LASTEXITCODE -ne 0) { throw "observe.py failed: $raw" }
     return ($raw | ConvertFrom-Json)
 }
