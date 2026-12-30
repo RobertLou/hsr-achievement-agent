@@ -89,6 +89,7 @@ hsr-achievement-agent/
 │   ├── tools/                   # 13 个底层与跨任务通用助手（含 chest_hunter / minimap_planner / teleport 等）
 │   └── tasks/                   # 22 个单成就/小游戏专项自动化脚本
 ├── templates/                   # 空白复用模板（guide-card / chest-map-guide / status / daily-plan / session-log / retrospectives）
+├── integrations/                # 外部社区开源工具集成说明卡（如三月七小助手日常/清体力 CLI 协同，MIT/GPL 进程级隔离）
 ├── progress/                    # 个人进度与会话日志（默认 gitignore，仅提交 README.md）
 └── cache/                       # 运行期截图与 B 站缓存（默认 gitignore）
 ```

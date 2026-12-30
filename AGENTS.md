@@ -20,6 +20,7 @@
 | 选用或编写跨任务工具 / 专项脚本 | [scripts/README.md](scripts/README.md)（优先复用 `tools/` 与 `tasks/`，不重复造轮子） |
 | 查标准 5 步作业流程 / 固定坐标 / 标定细节 | [docs/workflow.md](docs/workflow.md) · [docs/control-manual.md](docs/control-manual.md) |
 | 遇 UI 点击失效、传送异常、特定玩法/战斗卡点 | [docs/lessons-learned.md](docs/lessons-learned.md)（按对应主题分组查阅） |
+| 调用社区外部开源工具（如三月七小助手做日常/清体力） | [integrations/README.md](integrations/README.md)（按对应 `integrations/*.md` 卡片调度） |
 
 ---
 

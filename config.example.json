@@ -6,5 +6,10 @@
     2560,
     1440
   ],
-  "notes": "Copy this file to config.local.json (gitignored) and fill in your local paths."
+  "integrations": {
+    "march7th_dir": "",
+    "cwagent_dir": "",
+    "simulated_scepter_dir": ""
+  },
+  "notes": "Copy this file to config.local.json (gitignored) and fill in your local paths. Leave march7th_dir empty to auto-detect from %LOCALAPPDATA%\\March7thAssistant\\installs.json."
 }
