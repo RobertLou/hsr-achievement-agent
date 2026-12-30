@@ -76,7 +76,8 @@ hsr-agent/
 ├── guides/                       # 公开攻略库
 │   ├── README.md                 # 攻略库总入口
 │   ├── achievement/              # 成就单卡片库，按官方分类存放，共 141 张卡片
-│   └── chests/                   # 各星球和子地图宝箱路线库
+│   ├── chests/                   # 各星球和子地图宝箱路线库
+│   └── books.md                  # 书架阅读物 / 书籍查漏单文件 Skill
 ├── integrations/                 # 社区开源工具接入说明卡
 ├── scripts/                      # 识图、按键、抓攻略、同步进度与专项自动脚本
 │   ├── README.md                 # 全量脚本清单与命令用法

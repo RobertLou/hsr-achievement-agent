@@ -11,7 +11,7 @@
 1. **[progress/status.md](progress/status.md)**：读取当前成就总数、停点与既定优先级队列（严格按看板优先级推进）。
 2. **[progress/daily-plan.md](progress/daily-plan.md)**：仅当顶部状态为**「启用」**时，当日首次开工优先打卡并回写日期；状态为**「暂缓」**则直接跳过。
 3. **[docs/sre-principles.md](docs/sre-principles.md)**：严守消除重复劳作、跨棒 2-Strike 硬熔断与可观测性先行准则。
-4. **查阅目标攻略卡片**：成就优先检查 `guides/achievement/<官方系列目录>/<成就ID>.md`（索引 [guides/achievement/index.json](guides/achievement/index.json)），地图寻箱检查 [guides/chests/README.md](guides/chests/README.md)；已有 `verified: true` 卡片直接执行，不重复查攻略。
+4. **查阅目标攻略卡片**：成就优先检查 `guides/achievement/<官方系列目录>/<成就ID>.md`（索引 [guides/achievement/index.json](guides/achievement/index.json)），地图寻箱检查 [guides/chests/README.md](guides/chests/README.md)，书籍查漏按需加载 [guides/books.md](guides/books.md)；已有 `verified: true` 卡片直接执行，不重复查攻略。
 
 ### 按需查阅（用时再读，避免冷启动无谓消耗上下文）
 | 场景 | 查阅文档 |
