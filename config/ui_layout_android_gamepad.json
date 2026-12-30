@@ -14,7 +14,7 @@
     "su_confirm_btn": [1139, 648]
   },
   "rois": {
-    "minimap_box": [18, 27, 166, 175],
+    "minimap_box": [14, 22, 174, 182],
     "f_prompt_3d": [710, 385, 1065, 440],
     "f_prompt_2d": [762, 358, 925, 383],
     "map_chest_counter": [105, 72, 320, 122],
