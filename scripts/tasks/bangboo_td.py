@@ -501,40 +501,61 @@ def _execute_verified_plan(
                 continue
             if first[0] == "place4":
                 _, r, c, _ = first
-                # Wait up to 4.5s for the 5 bottom cards to HIDE AND center 4* card at (1280,1225) to appear!
+
+                def card_sat(img: np.ndarray, cx: int) -> float:
+                    crop = img[CARD_Y - 55 : CARD_Y + 25, cx - 45 : cx + 45]
+                    return float(cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)[:, :, 1].mean())
+
+                def has_4star_popup(img: np.ndarray) -> tuple[bool, tuple[float, float, float, float]]:
+                    s1, s2, s3, sm = (
+                        card_sat(img, CARD_X[1]),
+                        card_sat(img, CARD_X[2]),
+                        card_sat(img, CARD_X[3]),
+                        card_sat(img, 1280),
+                    )
+                    return (s1 < 30.0 and s2 < 30.0 and s3 < 30.0 and sm >= 55.0), (s1, s2, s3, sm)
+
+                # Wait up to 7.5s for HSV-verified 4* center popup (flat grey side bar sat ~18 vs colorful cards sat ~62-94)
                 t_wait = time.time()
                 appeared = False
-                while time.time() - t_wait < 4.5:
+                last_sat = (0.0, 0.0, 0.0, 0.0)
+                while time.time() - t_wait < 7.5:
                     bgr_w = grabber.grab()
-                    c_center = float(bgr_w[1170:1280, 1220:1340].mean())
-                    if card_brightness(bgr_w, 1) < 55.0 and card_brightness(bgr_w, 2) < 55.0 and c_center >= 65.0:
-                        appeared = True
+                    appeared, last_sat = has_4star_popup(bgr_w)
+                    if appeared:
                         break
                     time.sleep(0.15)
+                if not appeared:
+                    print(
+                        f"  [4*] t={now - t0:4.1f}s card_appeared=False sat={tuple(round(v, 1) for v in last_sat)}; skipping center drag",
+                        flush=True,
+                    )
+                    first[-1] = True
+                    continue
                 time.sleep(0.35)
                 fallback_cells = [(r, c), (r, c), (3, 3), (3, 2), (3, 4), (2, 3), (4, 3), (2, 4)]
-                print(f"  [4*] t={now - t0:4.1f}s card_appeared={appeared}; dragging (1280,1225) -> ({r},{c})", flush=True)
-                for attempt in range(1, 9):
+                print(
+                    f"  [4*] t={now - t0:4.1f}s card_appeared=True sat={tuple(round(v, 1) for v in last_sat)}; dragging (1280,1225) -> ({r},{c})",
+                    flush=True,
+                )
+                for attempt in range(1, 7):
                     ar, ac = fallback_cells[min(attempt - 1, len(fallback_cells) - 1)]
                     tx, ty = grid_xy(ar, ac)
                     fast_drag(1280, 1225, tx, ty, dur_ms=300)
-                    time.sleep(0.55)
+                    time.sleep(0.50)
                     bgr_chk1 = grabber.grab()
-                    c1 = float(bgr_chk1[1170:1280, 1220:1340].mean())
-                    v1a, v2a = card_brightness(bgr_chk1, 1), card_brightness(bgr_chk1, 2)
-                    time.sleep(0.45)
+                    s1a, s2a, s3a = card_sat(bgr_chk1, CARD_X[1]), card_sat(bgr_chk1, CARD_X[2]), card_sat(bgr_chk1, CARD_X[3])
+                    time.sleep(0.40)
                     bgr_chk2 = grabber.grab()
-                    c2 = float(bgr_chk2[1170:1280, 1220:1340].mean())
-                    v1b, v2b = card_brightness(bgr_chk2, 1), card_brightness(bgr_chk2, 2)
+                    s1b, s2b, s3b = card_sat(bgr_chk2, CARD_X[1]), card_sat(bgr_chk2, CARD_X[2]), card_sat(bgr_chk2, CARD_X[3])
                     print(
-                        f"  [4*] attempt {attempt} f1=(c1:{v1a:.0f},c2:{v2a:.0f},mid:{c1:.0f}) "
-                        f"f2=(c1:{v1b:.0f},c2:{v2b:.0f},mid:{c2:.0f})",
+                        f"  [4*] attempt {attempt} sat1=({s1a:.0f},{s2a:.0f},{s3a:.0f}) sat2=({s1b:.0f},{s2b:.0f},{s3b:.0f})",
                         flush=True,
                     )
-                    # Require 2 consecutive frames where bottom cards restored AND center 4* card disappeared!
-                    if (v1a >= 65.0 or v2a >= 65.0) and (v1b >= 65.0 or v2b >= 65.0) and c1 < 62.0 and c2 < 62.0:
+                    # Check ONLY that colorful bottom cards restored on 2 consecutive frames (sat >= 35)!
+                    if (s1a >= 35.0 or s2a >= 35.0 or s3a >= 35.0) and (s1b >= 35.0 or s2b >= 35.0 or s3b >= 35.0):
                         break
-                    time.sleep(0.35)
+                    time.sleep(0.30)
                 first[-1] = True
                 continue
 
@@ -646,77 +667,82 @@ def run_army12_r3(args):
 
 
 def run_army12_r2(args):
-    """[v3 Round 2] Same deck: immediately fuse 4* Revolver + place4(3,3), then fuse 4* Lightning + place4(1,1)!"""
+    """[v4 Round 2] Fuse verified 4* (Fruit+Dart) at (3,3), keep all 5 lanes strong, place Ghost & Agent -> 6 types + banked power!"""
     grabber = FastScreenGrabber()
     if args.start_only:
         safe_click(*COORD_START_BATTLE, post_sleep=1.5)
 
-    # Starts at t=0s with full timer & banked power!
-    # Ends Round 2 with 15 units & 7 distinct types: Plug, Dart, Fruit, Agent, Ghost, 4* Revolver, 4* Lightning!
+    # Ends Round 2 with 6 distinct types: Plug, Dart, Fruit, Agent, Ghost, 4* (Fruit+Dart)
+    # Guaranteed empty for Round 3: (1,4), (3,4), (5,4), (3,5), (5,5), Col 6-7
     plan = [
-        # Step 1 (t=1s): Merge 2*+2* -> 3* Dart(3,2), 2*+2* -> 3* Fruit(3,3), 3*+3* -> 4* Revolver -> place4(3,3)!
+        # Step 1 (t=1s): Merge 2*+2* -> 3* Dart(3,2), 2*+2* -> 3* Fruit(3,3), 3*+3* -> 4* (auto-placed on 3,3!)
         ["merge", 2, 2, 3, 2, False],
         ["merge", 2, 3, 3, 3, False],
         ["merge", 3, 2, 3, 3, False],
         ["place4", 3, 3, False],
-        # Step 2: Reinforce Row 2 immediately (Fruit at (2,3) + Dart at (2,4)) & place safe base Agent(5) on Row 4 (4,4)!
+        # Step 2: Replant Row 2 defense (Dart at (2,2), Fruit at (2,3)) + Agent(5) at (4,4) + Ghost(4) at (3,2)
+        [3, 2, 2, False],
         [2, 2, 3, False],
-        [3, 2, 4, False],
+        [4, 3, 2, False],
         [5, 4, 4, False],
-        # Step 3: Upgrade Plug(1,1)&(2,1) -> 2*, merge -> 3* Plug(1,1), replant base 1* Plug(2,1)
-        [1, 1, 1, False],
+        # Step 3: Upgrade Plugs & Ghost for rock-solid survival while banking 900+ power
         [1, 2, 1, False],
-        ["merge", 2, 1, 1, 1, False],
-        [1, 2, 1, False],
-        # Step 4: Build two 2* Ghosts(4) at empty (2,2) and (3,2)
-        [4, 2, 2, False],
+        [1, 3, 1, False],
         [4, 3, 2, False],
-        [4, 2, 2, False],
-        [4, 3, 2, False],
-        # Step 5: Merge 2*+2* -> 3* Ghost(3,2), 3* Ghost + 3* Plug -> 4* Biker -> place4(3,2) (dead-center!)
-        ["merge", 2, 2, 3, 2, False],
-        ["merge", 3, 2, 1, 1, False],
-        ["place4", 3, 2, False],
-        # Step 6: Replant base 1* Ghost at (2,2) so base Ghost stays on board!
-        [4, 2, 2, False],
     ]
     res = _execute_verified_plan(
         grabber,
         plan,
         timeout_s=args.timeout,
         mid_snap_name="bangboo_r2_mid.jpg",
-        mid_snap_t=38.0,
+        mid_snap_t=30.0,
     )
     res["mode"] = "army12_r2"
     print(json.dumps(res, ensure_ascii=False), flush=True)
 
 
 def run_army12_r4(args):
-    """[v2 Round 3] Swap deck to Shield(2)+Snap(4)+Helm(6)+Fruit(1), plant all 3 + drop BOTH tacticals -> 12 types!"""
+    """[v4 Round 3] Swap to [Ghost, Shield, RedCap, Healer], fuse verified 4* (RedCap+Healer), replant both + drop BOTH tacticals -> 12 types!"""
     grabber = FastScreenGrabber()
     if args.swap_deck:
-        # Unselect previous 4/4: [1, 5, 7, 3], then select [2:纸壳, 4:咔嚓, 6:头盔, 1:果核]
-        for idx in [1, 5, 7, 3]:
+        # From Round 2 deck [1:果核, 5:飞靶, 7:幽浮, 3:探员]: keep 7:幽浮 checked, swap [1,5,3] -> [2:纸壳, 4:赤红, 6:阿饭]
+        for idx in [1, 5, 3]:
             safe_click(*PREP_COMBAT[idx], post_sleep=0.25)
-        for idx in [2, 4, 6, 1]:
+        for idx in [2, 4, 6]:
             safe_click(*PREP_COMBAT[idx], post_sleep=0.25)
         safe_click(*COORD_START_BATTLE, post_sleep=1.5)
     elif args.start_only:
         safe_click(*COORD_START_BATTLE, post_sleep=1.5)
 
-    # New deck: 1=Plug, 2=Shield(纸壳), 3=Snap(咔嚓), 4=Helm(头盔), 5=Fruit(果核)
-    # Empty cells guaranteed: (1,4), (3,4), (5,4) -> brings board from 15 to ONLY 18 units!
+    # Verified card order: 1=Plug(40), 2=Ghost(40), 3=Shield(80), 4=RedCap(80), 5=Healer(80)
+    # Empty cells guaranteed: (1,4), (3,4), (5,4), (3,5), (5,5)
     plan = [
-        [2, 1, 4, False],  # 纸壳布 (#8)
-        [3, 3, 4, False],  # 咔嚓仔 (#9)
-        [4, 5, 4, False],  # 头盔布 (#10)
+        # Place Shield (#7), RedCap (#8), Healer (#9)
+        [3, 1, 4, False],
+        [4, 3, 4, False],
+        [5, 5, 4, False],
+        # Build 2* RedCap at (3,4) and (3,5), and 2* Healer at (5,4) and (5,5)
+        [4, 3, 4, False],
+        [5, 5, 4, False],
+        [4, 3, 5, False],
+        [5, 5, 5, False],
+        [4, 3, 5, False],
+        [5, 5, 5, False],
+        # Merge into 3* RedCap(3,4) + 3* Healer(5,4) -> 4* #2 at (3,4)! (#10)
+        ["merge", 3, 5, 3, 4, False],
+        ["merge", 5, 5, 5, 4, False],
+        ["merge", 5, 4, 3, 4, False],
+        ["place4", 3, 4, False],
+        # Replant 1* RedCap at (3,5) and 1* Healer at (5,4) -> 10/10 combat Bangboos!
+        [4, 3, 5, False],
+        [5, 5, 4, False],
     ]
     res = _execute_verified_plan(
         grabber,
         plan,
         timeout_s=args.timeout,
         mid_snap_name="bangboo_r3_final.jpg",
-        mid_snap_t=18.0,
+        mid_snap_t=36.0,
         spam_tacticals_after=True,
         tactical_cols=(7, 6),
         stop_on_achievement=True,

@@ -107,14 +107,16 @@ def parse_boss_cards(items):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--keywords", default="金筹,砂金,博弈资本", help="Comma-separated target faction substrings")
-    ap.add_argument("--cards", default="1,2", help="Allowed boss card indices (1=1-6, 2=2-5, 3=3-x)")
+    ap.add_argument("--keywords", default="金筹,砂金,博弈资本", help="Comma-separated target faction substrings for --cards")
+    ap.add_argument("--card3-keywords", default="", help="Optional comma-separated keywords that ALSO match Card 3 (3-x)")
+    ap.add_argument("--cards", default="1,2", help="Allowed boss card indices for --keywords (1=1-6, 2=2-5, 3=3-x)")
     ap.add_argument("--max-rolls", type=int, default=30)
     ap.add_argument("--timeout-s", type=int, default=300)
     ap.add_argument("--dry-run", action="store_true", help="Inspect current screen once and exit")
     args = ap.parse_args()
 
     keywords = [k.strip() for k in args.keywords.split(",") if k.strip()]
+    card3_keywords = [k.strip() for k in args.card3_keywords.split(",") if k.strip()]
     allowed_cards = {int(c.strip()) for c in args.cards.split(",") if c.strip()}
 
     t0 = time.time()
@@ -171,7 +173,7 @@ def main():
                 last_boss_sig = sig
                 print(f"[Roll #{rolls:02d}] 1-6={c1 or '?'} | 2-5={c2 or '?'} | 3-x={c3 or '?'}", flush=True)
 
-            # Check target match on allowed cards
+            # Check target match on allowed cards + optional card3_keywords on card 3
             for idx in sorted(allowed_cards):
                 val = cards_map.get(idx, "")
                 for kw in keywords:
@@ -180,6 +182,19 @@ def main():
                             "status": "MATCH_FOUND",
                             "rolls": rolls,
                             "matched_card": idx,
+                            "matched_keyword": kw,
+                            "cards": {"1-6": c1, "2-5": c2, "3-x": c3},
+                            "elapsed_s": round(time.time() - t0, 1),
+                        }, ensure_ascii=False), flush=True)
+                        return 0
+            if card3_keywords:
+                val3 = cards_map.get(3, "")
+                for kw in card3_keywords:
+                    if kw in val3:
+                        print(json.dumps({
+                            "status": "MATCH_FOUND",
+                            "rolls": rolls,
+                            "matched_card": 3,
                             "matched_keyword": kw,
                             "cards": {"1-6": c1, "2-5": c2, "3-x": c3},
                             "elapsed_s": round(time.time() - t0, 1),
@@ -263,14 +278,14 @@ def main():
             safe_click(enter_hub[1], enter_hub[2], sleep_s=1.5)
             continue
 
-        # 7. Settlement / Continue screens (对局未完成 / 下一页 / 点击空白处继续)
-        settle = find_box(items, ["点击空白处", "对局未完成", "对局结算", "本次结算", "下一页", "结算"], min_y=100)
+        # 7. Settlement / Continue screens (对局未完成 / 挑战失败 / 对局评价 / 下一页 / 点击空白处继续)
+        settle = find_box(items, ["点击空白处", "对局未完成", "对局结算", "本次结算", "挑战失败", "对局评价", "下一页", "结算"], min_y=100)
         if settle is not None and find_box(items, ["出战", "购买经验"]) is None:
             unknown_streak = 0
             if note_state("SETTLEMENT") >= 10:
                 print(json.dumps({"status": "STUCK", "state": "SETTLEMENT", "rolls": rolls, "ocr": all_txt[:300]}, ensure_ascii=False))
                 return 4
-            cont = find_box(items, ["下一页", "继续", "确认", "完成"], min_x=900, max_x=2400, min_y=950)
+            cont = find_box(items, ["下一页", "下一步", "继续", "确认", "完成", "返回"], min_x=900, max_x=2400, min_y=950)
             cx, cy = (cont[1], cont[2]) if cont else (1280, 1140)
             safe_click(cx, cy, sleep_s=1.0)
             continue
