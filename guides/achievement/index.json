@@ -1183,7 +1183,7 @@
     "series": "与你同行的回忆",
     "series_id": "405",
     "difficulty": "L2-中等",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "hybrid",
     "scripts": [
@@ -1541,7 +1541,7 @@
     "series": "战意奔涌",
     "series_id": "407",
     "difficulty": "L1-简单",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "nav",
     "scripts": [],
