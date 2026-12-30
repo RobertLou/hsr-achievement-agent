@@ -42,6 +42,107 @@
   },
   {
     "planet": "05-翁法罗斯",
+    "map": "「全世矩阵」无名泰坦大墓",
+    "version": "3.6",
+    "chests_total": 16,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1tMJRzNEUe",
+      "BV136JXzvE9T",
+      "BV1GRJQzKEBU"
+    ],
+    "path": "05-翁法罗斯/「全世矩阵」无名泰坦大墓.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「半神议院」黎明云崖",
+    "version": "3.2",
+    "chests_total": 14,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1vsdAYUEQv",
+      "BV1XZdKYXEJC",
+      "BV1wndtYbEuH",
+      "BV146dyYSEd6"
+    ],
+    "path": "05-翁法罗斯/「半神议院」黎明云崖.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「无晖祈堂」黎明云崖",
+    "version": "3.3",
+    "chests_total": 14,
+    "extra_collectibles": [
+      "贼灵 x3"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV17UJHzZEYa",
+      "BV1xnJLzXEUN",
+      "BV1qqJizaEuQ"
+    ],
+    "path": "05-翁法罗斯/「无晖祈堂」黎明云崖.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「沉沦暮城」奥赫玛",
+    "version": "3.3",
+    "chests_total": 36,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1qqJizaEuQ",
+      "BV1tYJWz2Epq",
+      "BV1pMjEzmECj"
+    ],
+    "path": "05-翁法罗斯/「沉沦暮城」奥赫玛.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「穹顶关塞」晨昏之眼",
+    "version": "3.3",
+    "chests_total": 24,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1qqJizaEuQ",
+      "BV1h3JLzfEPh",
+      "BV1jFJBziE9k"
+    ],
+    "path": "05-翁法罗斯/「穹顶关塞」晨昏之眼.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
     "map": "「酣歌海垠」斯缇科西亚",
     "version": "3.5",
     "chests_total": 28,
@@ -60,6 +161,26 @@
       "BV1Unb8zHEaP"
     ],
     "path": "05-翁法罗斯/「酣歌海垠」斯缇科西亚.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "哀丽秘榭",
+    "version": "3.4",
+    "chests_total": 15,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1gx34z6Ek4",
+      "BV1pJ3xzREcv",
+      "BV1Ld3szGEbn"
+    ],
+    "path": "05-翁法罗斯/哀丽秘榭.md"
   },
   {
     "planet": "06-二相乐园",
