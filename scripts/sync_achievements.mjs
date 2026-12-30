@@ -233,7 +233,19 @@ async function fetchFromMiYouShe(cookieFile) {
   }
 }
 
+function _isItemFinished(x) {
+  if (typeof x.finished === 'boolean') return x.finished
+  if (typeof x.completed === 'boolean') return x.completed
+  if (typeof x.is_finished === 'boolean') return x.is_finished
+  if (typeof x.status === 'number') return x.status >= 2
+  if (typeof x.status === 'string') {
+    return ['finished', 'completed', 'done', 'unlocked', '2', '3'].includes(x.status.toLowerCase())
+  }
+  return Boolean(x.timestamp && Number(x.timestamp) > 0)
+}
+
 function normalizeImportedJson(raw) {
+  // 1. Official MiYouShe achievement API response
   if (raw?.data?.achievement_list) {
     return {
       fetched_at: new Date().toISOString(),
@@ -242,40 +254,90 @@ function normalizeImportedJson(raw) {
       list: raw.data.achievement_list || [],
     }
   }
+  // 2. Normalized snapshot or UIAF / Cocogoat / StarRailTracker `{ info, list: [{ id, status, ... }] }`
   if (Array.isArray(raw?.list)) {
-    return {
-      fetched_at: raw.fetched_at || new Date().toISOString(),
-      role: raw.role || {},
-      series: Array.isArray(raw.series) ? raw.series : [],
-      list: raw.list,
+    const first = raw.list[0]
+    const looksNormalized = first && typeof first === 'object' && 'finished' in first && 'title' in first
+    if (looksNormalized) {
+      return {
+        fetched_at: raw.fetched_at || new Date().toISOString(),
+        role: raw.role || {},
+        series: Array.isArray(raw.series) ? raw.series : [],
+        list: raw.list,
+      }
     }
+    const list = raw.list
+      .filter((x) => x && (x.id !== undefined || x.achievement_id !== undefined))
+      .map((x) => {
+        const id = String(x.id ?? x.achievement_id)
+        return {
+          id,
+          title: String(x.title || x.name || id),
+          desc: String(x.desc || x.description || ''),
+          finished: _isItemFinished(x),
+          is_hide: Boolean(x.is_hide || x.hidden),
+          sub_achievements: Array.isArray(x.sub_achievements) ? x.sub_achievements : [],
+        }
+      })
+    return { fetched_at: new Date().toISOString(), role: raw.role || {}, series: [], list }
   }
+  // 3. Finished-ID-list or ID-map exports (e.g. `{ finished: [4053035, ...] }` or `{ achievements: { "4053035": true } }`)
+  const finishedIdsArr = Array.isArray(raw?.finished)
+    ? raw.finished
+    : Array.isArray(raw?.completed)
+      ? raw.completed
+      : Array.isArray(raw?.achievement_ids)
+        ? raw.achievement_ids
+        : null
+  const idBoolMap =
+    raw?.achievements && !Array.isArray(raw.achievements) && typeof raw.achievements === 'object'
+      ? raw.achievements
+      : null
+  if (finishedIdsArr || idBoolMap) {
+    const doneSet = new Set(
+      finishedIdsArr
+        ? finishedIdsArr.map((x) => String(x))
+        : Object.entries(idBoolMap)
+            .filter(([, v]) => Boolean(v))
+            .map(([k]) => String(k))
+    )
+    // Cross-expand against all known cards in guides/achievement/ so unfinished guide cards appear cleanly
+    const idToCard = scanGuideCoverage()
+    const allIds = new Set([...doneSet, ...idToCard.keys()])
+    const list = [...allIds].map((id) => {
+      const card = idToCard.get(id)
+      return {
+        id,
+        title: card?.title || id,
+        desc: '',
+        finished: doneSet.has(id),
+        is_hide: Boolean(card?.hidden),
+        sub_achievements: [],
+      }
+    })
+    return { fetched_at: new Date().toISOString(), role: {}, series: [], list }
+  }
+  // 4. Generic array of achievement objects
   const arr = Array.isArray(raw) ? raw : Array.isArray(raw?.achievements) ? raw.achievements : null
   if (arr) {
     const list = arr
       .filter((x) => x && (x.id !== undefined || x.achievement_id !== undefined))
       .map((x) => {
         const id = String(x.id ?? x.achievement_id)
-        const fin =
-          typeof x.finished === 'boolean'
-            ? x.finished
-            : typeof x.completed === 'boolean'
-              ? x.completed
-              : typeof x.status === 'string'
-                ? ['finished', 'completed', 'done', 'unlocked'].includes(x.status.toLowerCase())
-                : Boolean(x.is_finished)
         return {
           id,
           title: String(x.title || x.name || id),
           desc: String(x.desc || x.description || ''),
-          finished: fin,
+          finished: _isItemFinished(x),
           is_hide: Boolean(x.is_hide || x.hidden),
           sub_achievements: Array.isArray(x.sub_achievements) ? x.sub_achievements : [],
         }
       })
     return { fetched_at: new Date().toISOString(), role: {}, series: [], list }
   }
-  throw new Error('无法识别的 JSON 格式：需要米游社成就接口返回 JSON、{list: [...]} 或成就对象数组。')
+  throw new Error(
+    '无法识别的 JSON 格式：支持米游社成就接口 JSON、UIAF/椰羊/星穹工坊 `{list:[{id,status}]}`, `{finished:[...]}`, `{achievements:{id:bool}}` 或成就对象数组。'
+  )
 }
 
 function extractUnfinished(normalized) {

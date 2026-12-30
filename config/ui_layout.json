@@ -1,0 +1,42 @@
+{
+  "_comment": "Centralized UI layout coordinates & ROIs in 2560x1440 (16:9) reference space. Automatically scaled to any 16:9 fullscreen or windowed game client by scripts/ui_coords.py.",
+  "reference_resolution": [2560, 1440],
+  "points": {
+    "screen_center": [1280, 720],
+    "close_blank_bottom": [1280, 1280],
+    "combat_speed_2x": [2180, 70],
+    "combat_auto_battle": [2305, 70],
+    "map_express_top": [2150, 295],
+    "map_teleport_btn": [2170, 1295],
+    "f1_reward_guide_tab": [460, 100],
+    "f1_conventional_memoir": [160, 320],
+    "esc_achievements_btn": [1960, 560],
+    "su_confirm_btn": [2278, 1296]
+  },
+  "rois": {
+    "minimap_box": [28, 42, 348, 362],
+    "f_prompt_3d": [1445, 760, 2130, 900],
+    "f_prompt_2d": [1525, 715, 1850, 765],
+    "map_chest_counter": [210, 145, 640, 245],
+    "map_canvas": [280, 230, 1945, 1255],
+    "combat_top_right": [2100, 20, 2420, 130]
+  },
+  "safety_hard_block_texts": [
+    "一键领取",
+    "领取全部",
+    "领取沉浸",
+    "沉浸奖励",
+    "后备开拓力",
+    "补充开拓力",
+    "使用燃料",
+    "星琼兑换",
+    "兑换星琼",
+    "跃迁10次",
+    "跃迁1次",
+    "消耗星琼",
+    "遗器分解",
+    "光锥分解",
+    "光锥叠影",
+    "古老梦华"
+  ]
+}

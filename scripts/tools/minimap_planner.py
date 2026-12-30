@@ -40,6 +40,7 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 SCRIPTS_ROOT = SCRIPT_DIR.parent
 REPO_ROOT = SCRIPTS_ROOT.parent
 CHEST_TEMPLATE_PATH = REPO_ROOT / "assets" / "templates" / "minimap_chest.png"
+MAP_CHEST_TEMPLATE_PATH = REPO_ROOT / "assets" / "templates" / "map_chest_800.png"
 if str(SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_ROOT))
 if str(SCRIPT_DIR) not in sys.path:
@@ -117,11 +118,11 @@ def extract_walkable_mask(
     detect_mask = rr <= (MM_INNER_RADIUS + 8)
     rim_ring = (rr >= MM_INNER_RADIUS - 2) & circle_mask
 
-    # 1. Identify player blue chevron near center (high blue-red contrast; never dilate into adjacent white walls!)
+    # 1. Identify player blue chevron & immediate cyan halo near center (strictly r<=15; never delete walls outside!)
     r_ch = mm_rgb[:, :, 0].astype(np.int16)
     g_ch = mm_rgb[:, :, 1].astype(np.int16)
     b_ch = mm_rgb[:, :, 2].astype(np.int16)
-    player_blue = (rr <= 15) & (b_ch > 175) & (g_ch > 125) & (r_ch < 115) & ((b_ch - r_ch) > 75)
+    player_blue = (rr <= 15) & (b_ch > 135) & (g_ch > 105) & ((b_ch - r_ch) > 40)
     player_core_excl = player_blue
 
     # 2. Sample local dark-gray floor reference around player
@@ -131,7 +132,7 @@ def extract_walkable_mask(
     else:
         floor_gray_med = 72.0
 
-    # 3. Detect crisp wall border lines using local high-pass contrast + low saturation
+    # 3. Detect crisp bright wall border lines (preserve FOV-tinted white walls; exclude player chevron core)
     blur_small = cv2.GaussianBlur(gray, (7, 7), 1.8)
     local_hp = gray - blur_small
 
@@ -140,22 +141,20 @@ def extract_walkable_mask(
         & (~player_core_excl)
         & (local_hp > 10.0)
         & (gray > max(92.0, floor_gray_med + 14.0))
-        & (sat < 95.0)
     )
     wall_dim = (
         detect_mask
         & (~player_core_excl)
         & (local_hp > 15.0)
         & (gray > max(82.0, floor_gray_med + 9.0))
-        & (sat < 75.0)
     )
-    # Supplement with strong neutral-color Canny edges adjacent to bright ridges (seals 1px dim wall breaks)
+    # Supplement with strong Canny edges adjacent to bright ridges (seals 1px dim wall breaks)
     edges_canny = cv2.Canny(cv2.GaussianBlur(gray_u8, (3, 3), 0.8), 55, 130) > 0
     near_bright_wall = cv2.dilate(
         (wall_bright | wall_dim).astype(np.uint8),
         cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)),
     ) > 0
-    wall_canny_patch = edges_canny & detect_mask & (~player_core_excl) & near_bright_wall & (sat < 85.0) & (gray > 75.0)
+    wall_canny_patch = edges_canny & detect_mask & (~player_core_excl) & near_bright_wall & (gray > 75.0)
 
     wall_raw = (wall_bright | wall_dim | wall_canny_patch).astype(np.uint8) * 255
 
@@ -189,9 +188,9 @@ def extract_walkable_mask(
         }
 
     # 4. Partition the circle strictly by waterproof wall borders + non-floor colorful/bright scenery
-    fov_mask = _build_fov_cone_mask(heading_deg, half_angle_deg=34.0, max_r=52.0)
-    # Block colorful 3D scenery and overly bright translucent outside regions (prevents leaks past icon gaps)
-    colored_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (sat > 76.0)
+    fov_mask = _build_fov_cone_mask(heading_deg, half_angle_deg=34.0, max_r=64.0)
+    # Block colorful 3D scenery and overly bright translucent outside regions (exclude player chevron core r<=13!)
+    colored_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (rr > 13.0) & (sat > 76.0)
     bright_bg = circle_mask & (~player_core_excl) & (~fov_mask) & (rr > 18.0) & (gray > max(136.0, floor_gray_med + 48.0))
     barrier = (~circle_mask) | (wall_seal > 0) | colored_bg | bright_bg
 
@@ -438,19 +437,56 @@ def detect_gold_markers(mm_rgb: np.ndarray, walkable: np.ndarray) -> list[dict]:
 def detect_map_chests(full_im: Image.Image) -> list[dict]:
     """Detect Herta-radar champagne-gold chest icons on a full M big-map screenshot.
 
-    Returns native-pixel coordinates (scaled to 2560x1440 reference space if smaller)
-    inside the interactive map canvas (excluding top-left HUD counter & right sidebar).
+    Uses canonical template matching (`assets/templates/map_chest_800.png`, score >= 0.60)
+    combined with warm champagne-gold solid-core verification to achieve 0 false positives
+    against shop bags, pinball machines, lifts, and minigame diamonds across all planets.
+    Returns coordinates in 2560x1440 reference space.
     """
-    rgb = np.array(full_im.convert("RGB"))
+    im_800 = full_im.convert("RGB").resize((800, 450), Image.BILINEAR)
+    rgb = np.array(im_800)
     h, w = rgb.shape[:2]
-    # Interactive map canvas region (excludes top-left X/Y badge, top bar, right map list, bottom zoom bar)
+    # Interactive map canvas region (excludes top-left counter pill, top bar, right sidebar, bottom zoom)
     mx1, my1 = int(w * 0.11), int(h * 0.16)
     mx2, my2 = int(w * 0.76), int(h * 0.87)
     roi = rgb[my1:my2, mx1:mx2]
     hsv = cv2.cvtColor(roi, cv2.COLOR_RGB2HSV)
     gray = cv2.cvtColor(roi, cv2.COLOR_RGB2GRAY)
 
-    # Calibrated real HSR map chest icon HSV: H 13..26, S 38..118, V 150..255
+    # Primary path: canonical template matching (eliminates all non-chest gold POI icons)
+    if MAP_CHEST_TEMPLATE_PATH.exists():
+        tpl = np.array(Image.open(MAP_CHEST_TEMPLATE_PATH).convert("RGB"))
+        th, tw = tpl.shape[:2]
+        if roi.shape[0] >= th and roi.shape[1] >= tw:
+            res = cv2.matchTemplate(roi, tpl, cv2.TM_CCOEFF_NORMED)
+            ys, xs = np.where(res >= 0.60)
+            peaks: list[tuple[int, int, float]] = []
+            for py, px in sorted(zip(ys, xs), key=lambda pt: -float(res[pt[0], pt[1]])):
+                cx, cy = int(px + tw // 2), int(py + th // 2)
+                if any(abs(cx - ox) <= 10 and abs(cy - oy) <= 10 for ox, oy, _ in peaks):
+                    continue
+                # Quick warm champagne-gold sanity check on the matched center
+                patch_hsv = hsv[max(0, cy - 3) : cy + 4, max(0, cx - 3) : cx + 4]
+                warm_ok = (
+                    (patch_hsv[:, :, 0] >= 12)
+                    & (patch_hsv[:, :, 0] <= 28)
+                    & (patch_hsv[:, :, 1] >= 32)
+                    & (patch_hsv[:, :, 2] >= 145)
+                )
+                if int(warm_ok.sum()) < 8:
+                    continue
+                peaks.append((cx, cy, round(float(res[py, px]), 3)))
+            found = [
+                {
+                    "x": int(round((mx1 + cx) * 2560.0 / w)),
+                    "y": int(round((my1 + cy) * 1440.0 / h)),
+                    "score": sc,
+                }
+                for cx, cy, sc in peaks
+            ]
+            found.sort(key=lambda c: (c["y"], c["x"]))
+            return found
+
+    # Fallback path if template file is missing: HSV + solid-core filter
     mask = (
         (hsv[:, :, 0] >= 13)
         & (hsv[:, :, 0] <= 26)
@@ -458,45 +494,28 @@ def detect_map_chests(full_im: Image.Image) -> list[dict]:
         & (hsv[:, :, 1] <= 118)
         & (hsv[:, :, 2] >= 150)
     )
-    k = max(2, int(round(w / 1280.0)))
     u8 = cv2.morphologyEx(
         mask.astype(np.uint8) * 255,
         cv2.MORPH_CLOSE,
-        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)),
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)),
     )
     num_l, _, stats, centroids = cv2.connectedComponentsWithStats(u8, connectivity=8)
-
-    scale_area = (w / 2560.0) ** 2
-    min_area = max(18, int(round(180 * scale_area)))
-    max_area = max(220, int(round(2200 * scale_area)))
-    max_dim = max(22, int(round(76 * (w / 2560.0))))
-    min_dim = max(6, int(round(18 * (w / 2560.0))))
-
-    found: list[dict] = []
+    found_fb: list[dict] = []
     rh, rw = roi.shape[:2]
     for lbl in range(1, num_l):
         area = int(stats[lbl, cv2.CC_STAT_AREA])
         bw = int(stats[lbl, cv2.CC_STAT_WIDTH])
         bh = int(stats[lbl, cv2.CC_STAT_HEIGHT])
-        if not (min_area <= area <= max_area):
-            continue
-        if bw < min_dim or bh < min_dim or max(bw, bh) > max_dim:
-            continue
-        if max(bw, bh) / max(1.0, float(min(bw, bh))) > 1.8:
+        if not (25 <= area <= 180) or bw < 6 or bh < 6 or max(bw, bh) > 20:
             continue
         lx, ly = int(round(centroids[lbl][0])), int(round(centroids[lbl][1]))
-        # Require dark outline pixels around chest icon
-        px1, px2 = max(0, lx - bw // 2 - 4), min(rw, lx + bw // 2 + 5)
-        py1, py2 = max(0, ly - bh // 2 - 4), min(rh, ly + bh // 2 + 5)
-        dark_px = int((gray[py1:py2, px1:px2] < 75).sum())
-        if dark_px < max(10, int(round(60 * scale_area))):
+        cx1, cx2 = max(0, lx - 3), min(rw, lx + 4)
+        cy1, cy2 = max(0, ly - 3), min(rh, ly + 4)
+        if float(gray[cy1:cy2, cx1:cx2].mean()) < 135.0 or float(mask[cy1:cy2, cx1:cx2].mean()) < 0.35:
             continue
-        nx = int(round((mx1 + lx) * 2560.0 / w))
-        ny = int(round((my1 + ly) * 1440.0 / h))
-        found.append({"x": nx, "y": ny, "area": area})
-
-    found.sort(key=lambda c: (c["y"], c["x"]))
-    return found
+        found_fb.append({"x": int(round((mx1 + lx) * 2560.0 / w)), "y": int(round((my1 + ly) * 1440.0 / h)), "area": area})
+    found_fb.sort(key=lambda c: (c["y"], c["x"]))
+    return found_fb
 
 
 def snap_to_walkable(

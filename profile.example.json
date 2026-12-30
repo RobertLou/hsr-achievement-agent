@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy to profile.local.json (gitignored) to customize your character box & chest-hunting fallback strategy. Leave false for any character you do not own.",
+  "owned_helpers": {
+    "the_herta": false,
+    "topaz": false,
+    "acheron": false,
+    "zero_dmg_healer": true
+  },
+  "chest_finder_preference": "auto",
+  "zero_import_tasks_enabled": true,
+  "safety_preferences": {
+    "allow_auto_claim_rewards": false,
+    "allow_spend_reserve_power": false,
+    "allow_edit_equipment": false
+  }
+}

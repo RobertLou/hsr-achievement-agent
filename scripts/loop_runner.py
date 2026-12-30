@@ -50,6 +50,7 @@ for p in (SCRIPT_DIR, TOOLS_DIR):
 from win_capture import FastScreenGrabber, get_foreground_title, is_hsr_foreground
 import nav_ctrl
 import observe as obs_mod
+import ui_coords
 
 
 class HSRLoopContext:
@@ -102,15 +103,22 @@ class HSRLoopContext:
         scale: float = 0.5,
         min_conf: float = 0.45,
         region: tuple[int, int, int, int] | None = None,
+        ref_coords: bool = True,
     ) -> list[tuple[str, int, int, float]]:
         """
         Run local RapidOCR on full screen (downscaled for speed) or ROI.
-        Returns list of (text, cx_orig, cy_orig, conf) in native screen pixel coordinates.
+        When ref_coords=True (default), input `region` and returned (cx, cy) are both
+        in 2560x1440 reference space so callers work seamlessly on 1080p/1440p/4K & windowed clients.
         """
+        img_w, img_h = im.size
         ox, oy = 0, 0
         src = im
         if region is not None:
-            x1, y1, x2, y2 = region
+            rx1, ry1, rx2, ry2 = region
+            if ref_coords:
+                x1, y1, x2, y2 = ui_coords.ref_box_to_client(rx1, ry1, rx2, ry2, img_w, img_h)
+            else:
+                x1, y1, x2, y2 = int(rx1), int(ry1), int(rx2), int(ry2)
             ox, oy = x1, y1
             src = im.crop((x1, y1, x2, y2))
         w, h = src.size
@@ -131,6 +139,8 @@ class HSRLoopContext:
                 if t and c >= min_conf:
                     cx = int(round((sum(p[0] for p in box) / 4.0) * sx)) + ox
                     cy = int(round((sum(p[1] for p in box) / 4.0) * sy)) + oy
+                    if ref_coords:
+                        cx, cy = ui_coords.client_to_ref(cx, cy, img_w, img_h)
                     items.append((t, cx, cy, round(c, 3)))
         return items
 

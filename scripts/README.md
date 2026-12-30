@@ -1,10 +1,10 @@
 # 脚本工具目录（`scripts/`）
 
-> **通用运行前提**：所有实机操控脚本均需在 **Windows 管理员权限终端**下运行，且《崩坏：星穹铁道》位于前台窗口（否则触发前台锁立即安全退出）；视觉坐标默认适配 **`2560 × 1440` (16:9)**。
+> **通用运行前提**：所有实机操控脚本均需在 **Windows 管理员权限终端**下运行，且《崩坏：星穹铁道》位于前台窗口（否则触发前台锁立即安全退出）；视觉坐标通过 `ui_coords.py` 与 `config/ui_layout.json` **自动适配任意 16:9 分辨率（1080p / 1440p / 4K）及窗口化客户端**；任意时刻按 **`F12`** 或将鼠标甩至屏幕左上角 `(0, 0)` 即刻触发全局急停并释放所有按键。
 
 ---
 
-## 一、核心引擎脚本（`scripts/`，10 个）
+## 一、核心引擎脚本（`scripts/`，12 个）
 
 ### 1. `nav_ctrl.py`（首选：Python 零冷启动控键 + 启动器 + 防卡墙 + `F` 提示过滤）
 - **定位**：取代高频调用 `hsr_ctrl.ps1`（消除 ~1.5 秒 PowerShell C# 编译冷启动），复用 `tools/win_capture.py` 的 GDI 高速抓屏与 `ctypes` Win32 硬件扫描码键鼠，内置前台窗口锁与管理员权限校验。
@@ -57,9 +57,21 @@
 ### 3. `loop_runner.py`（OCR 状态机与长循环通用运行器）
 - **定位**：提供 `HSRLoopContext`、`find_text`、`OCRRule`、`run_ocr_fsm` 等高层抽象，支持本地零大模型介入跑完长回合战斗（`combat`）、自动推对话（`dialogue`）或基于 `scripts/tools/template_fsm.py` 编写 45 行级微状态机。
 
-### 4. `config_loader.py`（本机配置统一加载器）
-- **定位**：按 `环境变量 (HSR_GAME_EXE / HSR_TRACKER_DIR / BILI_COOKIE_FILE)` → `config.local.json` → `config.example.json` → 默认值顺序解析本机配置，不暴露隐私路径。
-- **用法**：`python scripts/config_loader.py`（打印各本机路径是否就绪的 JSON 诊断结果）。
+### 4. `config_loader.py`（本机配置与角色盒统一加载器）
+- **定位**：按 `环境变量 (HSR_GAME_EXE / HSR_TRACKER_DIR / BILI_COOKIE_FILE)` → `config.local.json` → `config.example.json` → 默认值顺序解析本机配置，并读取 `profile.local.json`（角色盒配置与寻箱降级模式 `herta_radar / topaz_numby / gadget_or_guide`）。
+- **用法**：`python scripts/config_loader.py`
+
+### 5. `ui_coords.py`（16:9 归一化坐标、窗口客户区映射与硬安全护栏）
+- **定位**：读取 [config/ui_layout.json](../config/ui_layout.json)，将 `2560×1440` 参考坐标自动缩放映射至任意 16:9 全屏/窗口化客户端；集中管理 16 项危险按钮硬拦截词表与全局物理急停检测（`F12` / 左上角 `(0,0)`）。
+
+### 6. `doctor.py`（环境体检、自动探测游戏路径与脱敏排障报告）
+- **定位**：配套根目录 [setup.ps1](../setup.ps1)，一键检查管理员权限、Python/Node 依赖、游戏 16:9 分辨率与窗口状态，自动探测 `StarRail.exe` 初始化 `config.local.json` / `profile.local.json`，并支持 `--report` 输出脱敏排障信息。
+- **用法**：
+  ```powershell
+  python scripts/doctor.py
+  python scripts/doctor.py --auto-config
+  python scripts/doctor.py --report
+  ```
 
 ### 5. `bili-guide.mjs` + `crop-storyboard.py`（B 站 3 视频快速攻略采集）
 - **依赖**：Node.js 20+（零 npm 包，原生 `fetch`）+ Python 3 + `Pillow`（无需 `ffmpeg` / `yt-dlp` / 浏览器）。

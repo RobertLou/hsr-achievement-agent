@@ -57,6 +57,7 @@ if str(SCRIPTS_ROOT) not in sys.path:
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import config_loader  # noqa: E402
 import nav_ctrl  # noqa: E402
 import observe as obs_mod  # noqa: E402
 import minimap_planner as mp  # noqa: E402
@@ -82,34 +83,100 @@ def save_compact_rgb(im: Image.Image, out_path: pathlib.Path, size: tuple[int, i
     im.resize(size, Image.BILINEAR).save(out_path, quality=72)
 
 
-def ocr_map_chest_counter(full_im: Image.Image) -> dict:
-    """Read the top-left `X / Y` treasure counter on the M big-map screen via RapidOCR."""
-    w, h = full_im.size
-    # Top-left pill on 2560x1440 sits around x in [210..620], y in [145..245]
-    x1, y1 = int(w * 210 / 2560.0), int(h * 145 / 1440.0)
-    x2, y2 = int(w * 640 / 2560.0), int(h * 245 / 1440.0)
-    crop = full_im.crop((x1, y1, x2, y2))
-    # Upscale small crops (e.g., 800x450 offline composite panels) with bicubic sharpening for crisp '/'
-    if crop.width < 320:
-        crop = crop.resize((crop.width * 3, crop.height * 3), Image.BICUBIC)
-    arr = np.array(crop.convert("RGB"))
-    try:
-        ocr = obs_mod._get_ocr()
-        res, _ = ocr(arr)
-    except Exception:
-        res = None
-
-    raw_texts: list[str] = []
-    if res:
-        for _, txt, conf in res:
-            t = str(txt).strip()
-            if t and float(conf) >= 0.35:
-                raw_texts.append(t)
-
+def _parse_counter_tokens(raw_texts: list[str]) -> tuple[int, int] | None:
+    """Parse (current, total) robustly from RapidOCR output tokens."""
     joined = " ".join(raw_texts)
+    # 1. Exact slash match when valid (0 <= cur <= tot)
     m = re.search(r"(\d+)\s*[/|lI]\s*(\d+)", joined)
     if m:
         cur, tot = int(m.group(1)), int(m.group(2))
+        if 0 <= cur <= tot and tot > 0:
+            return cur, tot
+        # 2. Overlapping det-box repair: e.g. ["26 / 2", "26"] or ["32/3", "32"]
+        if len(raw_texts) >= 2:
+            prefix = m.group(2)
+            for tok in raw_texts[1:]:
+                m2 = re.fullmatch(r"\d+", tok.strip())
+                if m2 and tok.strip().startswith(prefix):
+                    tot2 = int(tok.strip())
+                    if 0 <= cur <= tot2 and tot2 > 0:
+                        return cur, tot2
+
+    # 3. Cleanly split two numeric boxes: e.g. ["23 /", "23"] or ["31", "31"]
+    nums = [int(n) for n in re.findall(r"\d+", joined)]
+    if len(nums) == 2 and 0 <= nums[0] <= nums[1] and nums[1] > 0:
+        return nums[0], nums[1]
+
+    # 4. Single-digit slash misread as '1' or '7' on low-res thumbnails (e.g. "818" -> 8/8)
+    if len(nums) == 1:
+        s = str(nums[0])
+        if len(s) == 3 and s[1] in ("1", "7"):
+            a, b = int(s[0]), int(s[2])
+            if 0 <= a <= b and b > 0:
+                return a, b
+    return None
+
+
+def ocr_map_chest_counter(full_im: Image.Image) -> dict:
+    """Read the top-left `X / Y` treasure counter on the M big-map screen via RapidOCR."""
+    w, h = full_im.size
+    # Strictly inside the dark pill (excludes bright map background above y=188, chest icon <305, arrow >515)
+    x1, y1 = int(w * 308 / 2560.0), int(h * 190 / 1440.0)
+    x2, y2 = int(w * 515 / 2560.0), int(h * 242 / 1440.0)
+    crop = full_im.crop((x1, y1, x2, y2))
+    gray = np.array(crop.convert("L"))
+
+    # Percentile stretch on the dark pill so muted-gray cleared counters ("8 / 8") become crisp white-on-black
+    lo, hi = float(np.percentile(gray, 25)), float(np.percentile(gray, 99))
+    span = max(25.0, hi - lo)
+    norm = np.clip((gray - lo) * (255.0 / span), 0, 255).astype(np.uint8)
+
+    raw_texts: list[str] = []
+    parsed: tuple[int, int] | None = None
+    try:
+        ocr = obs_mod._get_ocr()
+        # Primary path: direct CRNN line recognizer on tight glyph crop (avoids DB detector dropping single digits)
+        ys, xs = np.where(norm > 90)
+        if len(xs) and len(ys) and hasattr(ocr, "text_recognizer"):
+            pad_x = max(4, int((xs.max() - xs.min()) * 0.12))
+            pad_y = max(3, int((ys.max() - ys.min()) * 0.25))
+            tight = norm[
+                max(0, int(ys.min()) - pad_y) : min(norm.shape[0], int(ys.max()) + pad_y + 1),
+                max(0, int(xs.min()) - pad_x) : min(norm.shape[1], int(xs.max()) + pad_x + 1),
+            ]
+            scale_r = 3 if tight.shape[1] < 160 else 2
+            up_r = cv2.resize(tight, (tight.shape[1] * scale_r, tight.shape[0] * scale_r), interpolation=cv2.INTER_CUBIC)
+            inv_r = cv2.cvtColor(255 - up_r, cv2.COLOR_GRAY2RGB)
+            rec_res, _ = ocr.text_recognizer([inv_r])
+            if rec_res:
+                rec_txt, rec_conf = str(rec_res[0][0]).strip(), float(rec_res[0][1])
+                if rec_txt and rec_conf >= 0.35:
+                    raw_texts = [rec_txt]
+                    parsed = _parse_counter_tokens(raw_texts)
+
+        # Fallback path: full det+rec on padded inverted pill
+        if parsed is None:
+            scale = 3 if norm.shape[1] < 220 else 2
+            up = cv2.resize(norm, (norm.shape[1] * scale, norm.shape[0] * scale), interpolation=cv2.INTER_CUBIC)
+            padded = cv2.copyMakeBorder(255 - up, 24, 24, 32, 32, cv2.BORDER_CONSTANT, value=255)
+            res, _ = ocr(cv2.cvtColor(padded, cv2.COLOR_GRAY2RGB))
+            if res:
+                det_texts: list[str] = []
+                ordered = sorted(res, key=lambda item: float(item[0][0][0]))
+                for _, txt, conf in ordered:
+                    t = str(txt).strip()
+                    if t and float(conf) >= 0.35:
+                        det_texts.append(t)
+                if det_texts:
+                    p_det = _parse_counter_tokens(det_texts)
+                    if p_det is not None or not raw_texts:
+                        raw_texts = det_texts
+                        parsed = p_det
+    except Exception:
+        pass
+
+    if parsed is not None:
+        cur, tot = parsed
         return {"found": True, "current": cur, "total": tot, "remaining": max(0, tot - cur), "raw": raw_texts}
     return {"found": False, "current": None, "total": None, "remaining": None, "raw": raw_texts}
 
@@ -277,8 +344,9 @@ def cmd_chase(args: argparse.Namespace) -> dict:
         }
 
     nav_ctrl.ensure_can_control()
+    finder_mode = config_loader.get_chest_finder_mode()
     t_start = time.perf_counter()
-    if args.use_radar:
+    if args.use_radar and (finder_mode == "herta_radar" or not args.respect_profile):
         nav_ctrl.key_hold("e", 80)
         time.sleep(1.15)
 
@@ -405,6 +473,7 @@ def cmd_chase(args: argparse.Namespace) -> dict:
     return {
         "ok": chests_opened > 0 or stop_status in ("OPENED_CHEST", "NO_SAME_FLOOR_CHEST"),
         "status": stop_status,
+        "chest_finder_mode": finder_mode,
         "chests_opened": chests_opened,
         "steps_used": len(steps_log),
         "elapsed_s": round(time.perf_counter() - t_start, 2),
@@ -454,7 +523,8 @@ def main() -> int:
     p_rad.add_argument("--out", type=str, default=str(OBSERVE_DIR / "chest_radar.jpg"))
 
     p_chase = sub.add_parser("chase", help="Run zero-LLM local A* pursuit to open nearby same-floor 3D chests.")
-    p_chase.add_argument("--use-radar", action="store_true", help="Press E before chasing.")
+    p_chase.add_argument("--use-radar", action="store_true", help="Press E before chasing (The Herta technique).")
+    p_chase.add_argument("--respect-profile", action="store_true", help="Skip E technique if profile.local.json marks the_herta=false.")
     p_chase.add_argument("--multi", action="store_true", help="Keep chaining same-floor chests until area is clear.")
     p_chase.add_argument("--max-steps", type=int, default=18, help="Maximum local replanning steps.")
     p_chase.add_argument("--max-sec", type=float, default=45.0, help="Hard timeout in seconds.")

@@ -52,10 +52,12 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 import config_loader
+import ui_coords
 
 from win_capture import (
     FastScreenGrabber,
     get_foreground_title,
+    get_hsr_client_rect,
     get_screen_size,
     is_admin,
     is_hsr_foreground,
@@ -139,11 +141,13 @@ def check_starrail_needs_admin() -> tuple[bool, bool]:
 
 
 def ensure_game_foreground():
+    ui_coords.check_kill_switch()
     if not is_hsr_foreground():
         raise NavError(f"ERR:NOT_FOREGROUND:{get_foreground_title()}")
 
 
 def ensure_can_control():
+    ui_coords.check_kill_switch()
     ensure_game_foreground()
     _running, needs_admin = check_starrail_needs_admin()
     if needs_admin:
@@ -276,8 +280,12 @@ def hold_pulse_key(
     }
 
 
-def click_at(x: int, y: int, btn: str = "left", hold_ms: int = 60):
-    ix, iy = int(x), int(y)
+def click_at(x: int, y: int, btn: str = "left", hold_ms: int = 60, ref_coords: bool = True):
+    ui_coords.check_kill_switch()
+    if ref_coords:
+        ix, iy = ui_coords.ref_to_screen(x, y)
+    else:
+        ix, iy = int(x), int(y)
     # Use SetCursorPos + 1px relative wiggle + SetCursorPos:
     # avoids Windows DPI/multi-monitor MOUSEEVENTF_ABSOLUTE distortion on x>1900
     # while still firing Unity UI pointer-enter/hover events reliably.
@@ -296,8 +304,13 @@ def click_at(x: int, y: int, btn: str = "left", hold_ms: int = 60):
         user32.mouse_event(up, 0, 0, 0, 0)
 
 
-def move_to(x: int, y: int):
-    user32.SetCursorPos(int(x), int(y))
+def move_to(x: int, y: int, ref_coords: bool = True):
+    ui_coords.check_kill_switch()
+    if ref_coords:
+        ix, iy = ui_coords.ref_to_screen(x, y)
+    else:
+        ix, iy = int(x), int(y)
+    user32.SetCursorPos(ix, iy)
 
 
 def turn_pixels(dx: int, dy: int = 0, steps: int | None = None, turn_step_px: float = 45.0):
@@ -316,8 +329,14 @@ def turn_pixels(dx: int, dy: int = 0, steps: int | None = None, turn_step_px: fl
         time.sleep(0.015)
 
 
-def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 500):
-    ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
+def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 500, ref_coords: bool = True):
+    ui_coords.check_kill_switch()
+    if ref_coords:
+        rect = ui_coords.get_game_rect()
+        ix1, iy1 = ui_coords.ref_to_screen(x1, y1, rect)
+        ix2, iy2 = ui_coords.ref_to_screen(x2, y2, rect)
+    else:
+        ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
     user32.SetCursorPos(ix1, iy1)
     time.sleep(0.08)
     user32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
@@ -330,6 +349,7 @@ def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 500):
             sleep_s = max(0.015, (dur_ms / 1000.0) / steps)
             prev_x, prev_y = ix1, iy1
             for i in range(1, steps + 1):
+                ui_coords.check_kill_switch(check_corner=False)
                 x = int(round(ix1 + (ix2 - ix1) * i / steps))
                 y = int(round(iy1 + (iy2 - iy1) * i / steps))
                 dx, dy = x - prev_x, y - prev_y
@@ -480,27 +500,24 @@ def parse_click_text_spec(spec: str) -> dict:
 
 
 def click_text_on_screen(spec: str) -> dict:
-    """Locate button text via local RapidOCR and click its exact center in native pixels."""
+    """Locate button text via local RapidOCR and click its exact center (resolution & window aware)."""
     cfg = parse_click_text_spec(spec)
     keywords: list[str] = cfg["keywords"]
     region = cfg["region"]
     excludes: list[str] = cfg["excludes"]
     pick: str = cfg["pick"]
 
-    sw, sh = get_screen_size()
+    gx, gy, gw, gh = ui_coords.get_game_rect()
     ox, oy = 0, 0
     if region is not None:
-        x1, y1, x2, y2 = region
-        x1 = max(0, min(sw - 1, x1))
-        y1 = max(0, min(sh - 1, y1))
-        x2 = max(x1 + 1, min(sw, x2))
-        y2 = max(y1 + 1, min(sh, y2))
+        rx1, ry1, rx2, ry2 = region
+        x1, y1, x2, y2 = ui_coords.ref_box_to_client(rx1, ry1, rx2, ry2, gw, gh)
         ox, oy = x1, y1
         grab_box = (x1, y1, x2 - x1, y2 - y1)
     else:
         grab_box = None
 
-    with FastScreenGrabber(grab_box) as grabber:
+    with FastScreenGrabber(grab_box, client_relative=True) as grabber:
         bgr = grabber.grab()
 
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
@@ -518,7 +535,7 @@ def click_text_on_screen(spec: str) -> dict:
     res, _ = ocr(arr)
 
     seen_texts: list[str] = []
-    hits: list[tuple[str, int, int, float, int]] = []  # (text, cx, cy, conf, exact_rank)
+    hits: list[tuple[str, int, int, float, int]] = []  # (text, client_cx, client_cy, conf, exact_rank)
     if res:
         for box, txt, conf in res:
             t = txt.strip()
@@ -528,8 +545,9 @@ def click_text_on_screen(spec: str) -> dict:
             seen_texts.append(t)
             if any(ex in t for ex in excludes):
                 continue
-            # Hard safety guard unless explicitly requested verbatim
-            if any((blk in t) and not any(blk in kw for kw in keywords) for blk in _CLICK_TEXT_HARD_BLOCK):
+            # Centralized hard safety guard (blocks reward claim / gacha / power / salvage)
+            blocked, _blk_term = ui_coords.is_blocked_text(t, keywords)
+            if blocked:
                 continue
             exact = 1 if any(t == kw for kw in keywords) else 0
             if exact or any(kw in t for kw in keywords):
@@ -564,13 +582,16 @@ def click_text_on_screen(spec: str) -> dict:
 
     txt, cx, cy, conf, _ = chosen
     ensure_can_control()
-    click_at(cx, cy, cfg["btn"], cfg["hold_ms"])
+    click_at(gx + cx, gy + cy, cfg["btn"], cfg["hold_ms"], ref_coords=False)
+    ref_x, ref_y = ui_coords.client_to_ref(cx, cy, gw, gh)
     return {
         "found": True,
         "query": spec,
         "matched": txt,
-        "x": cx,
-        "y": cy,
+        "x": ref_x,
+        "y": ref_y,
+        "screen_x": gx + cx,
+        "screen_y": gy + cy,
         "conf": conf,
         "candidates": len(hits),
     }
@@ -632,14 +653,12 @@ def smart_move_loop(
       - optional minimap optical-flow stuck detection & automatic obstacle avoidance.
     """
     ensure_can_control()
-    sw, sh = get_screen_size()
+    _gx, _gy, sw, sh = ui_coords.get_game_rect()
     f_tpl = load_f_template(sw, sh) if stop_on_f else None
 
-    # ROI boxes scaled to current resolution
-    mm_x1, mm_y1 = int(28 * sw / 2560), int(42 * sh / 1440)
-    mm_x2, mm_y2 = int(348 * sw / 2560), int(362 * sh / 1440)
-    f_x1, f_y1 = int(1445 * sw / 2560), int(760 * sh / 1440)
-    f_x2, f_y2 = int(2130 * sw / 2560), int(900 * sh / 1440)
+    # ROI boxes scaled to current game client resolution (FastScreenGrabber applies window offset)
+    mm_x1, mm_y1, mm_x2, mm_y2 = ui_coords.ref_box_to_client(28, 42, 348, 362, sw, sh)
+    f_x1, f_y1, f_x2, f_y2 = ui_coords.ref_box_to_client(1445, 760, 2130, 900, sw, sh)
 
     use_ocr = bool(stop_on_f and (f_targets is not None or f_excludes))
     targets = f_targets if f_targets is not None else ["*"]
@@ -713,6 +732,7 @@ def smart_move_loop(
                 if not is_hsr_foreground():
                     stopped_reason = f"ERR:NOT_FOREGROUND:{get_foreground_title()}"
                     break
+                ui_coords.check_kill_switch()
 
                 # 1. Check F-prompt (and optional OCR filter with zero-overshoot brake)
                 f_currently_visible = False
@@ -832,14 +852,17 @@ def angle_diff_cw(current_deg: float, target_deg: float) -> float:
 
 
 def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3) -> dict:
-    """Closed-loop turn to an exact compass heading using minimap arrow + calibrated px_per_deg."""
+    """Closed-loop turn to an exact compass heading.
+    Prefers the minimap's 90-deg camera view cone (instantaneous on mouse turn, no W-tap needed,
+    immune to wall/railing collisions and anchor icon overlap); falls back to player chevron if cone SNR is low.
+    """
     ensure_can_control()
     px_per_deg, turn_step_px = load_calibration()
-    sw, sh = get_screen_size()
-    # Grab only top-left minimap region + convert to PIL for observe.detect_minimap_heading?
-    # Better: capture full screen once per iter (FastScreenGrabber takes ~10ms) so coordinates match observe.py 100%.
     last_deg = -1.0
     last_iou = 0.0
+    last_cam = -1.0
+    last_snr = 0.0
+    mode = "camera"
     iters_used = 0
     with FastScreenGrabber() as grabber:
         for i in range(max_iters):
@@ -847,27 +870,50 @@ def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3)
             bgr = grabber.grab()
             im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
             deg, iou = obs_mod.detect_minimap_heading(im)
-            last_deg, last_iou = deg, iou
+            cam_deg, cam_snr = obs_mod.detect_minimap_camera(im) if iou >= 0.45 else (-1.0, 0.0)
+            last_deg, last_iou, last_cam, last_snr = deg, iou, cam_deg, cam_snr
             if deg < 0 or iou < 0.45:
                 return {"ok": False, "reason": "MINIMAP_ARROW_NOT_VISIBLE", "heading_deg": deg, "iou": iou}
-            diff = angle_diff_cw(deg, target_deg)
+            use_cam = (cam_deg >= 0 and cam_snr >= 4.0)
+            mode = "camera" if use_cam else "chevron"
+            cur_deg = cam_deg if use_cam else deg
+            diff = angle_diff_cw(cur_deg, target_deg)
             if abs(diff) <= tol_deg:
-                return {"ok": True, "heading_deg": deg, "target_deg": target_deg, "diff_deg": round(diff, 1), "iters": i}
+                return {
+                    "ok": True,
+                    "mode": mode,
+                    "camera_deg": cam_deg,
+                    "camera_snr": cam_snr,
+                    "heading_deg": deg,
+                    "target_deg": target_deg,
+                    "diff_deg": round(diff, 1),
+                    "iters": i,
+                }
             dx = int(round(diff * px_per_deg))
             turn_pixels(dx, 0, turn_step_px=turn_step_px)
-            time.sleep(0.18)
-            # Brief W tap aligns character chevron with camera facing
-            key_hold("w", 75)
-            time.sleep(0.28)
+            if use_cam:
+                # Camera view cone rotates immediately without pressing W!
+                time.sleep(0.16)
+            else:
+                time.sleep(0.18)
+                key_hold("w", 75)
+                time.sleep(0.28)
             iters_used = i + 1
 
         # Final read
         bgr = grabber.grab()
         im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         last_deg, last_iou = obs_mod.detect_minimap_heading(im)
-        diff = angle_diff_cw(last_deg, target_deg) if last_deg >= 0 else 999.0
+        last_cam, last_snr = obs_mod.detect_minimap_camera(im) if last_iou >= 0.45 else (-1.0, 0.0)
+        use_cam = (last_cam >= 0 and last_snr >= 4.0)
+        mode = "camera" if use_cam else "chevron"
+        cur_deg = last_cam if use_cam else last_deg
+        diff = angle_diff_cw(cur_deg, target_deg) if cur_deg >= 0 else 999.0
         return {
             "ok": abs(diff) <= tol_deg * 1.5,
+            "mode": mode,
+            "camera_deg": last_cam,
+            "camera_snr": last_snr,
             "heading_deg": last_deg,
             "target_deg": target_deg,
             "diff_deg": round(diff, 1),
@@ -884,6 +930,7 @@ def run_end_observe(save_img: bool = False, hq: bool = False, check_combat: bool
         bgr = grabber.grab()
     im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
     heading_deg, heading_iou = obs_mod.detect_minimap_heading(im)
+    camera_deg, camera_snr = obs_mod.detect_minimap_camera(im) if heading_iou >= 0.45 else (-1.0, 0.0)
     has_f, f_ratio = obs_mod.detect_f_prompt(im)
     f_text = obs_mod.ocr_f_prompt_text(im) if has_f else None
     combat_state = None
@@ -901,6 +948,7 @@ def run_end_observe(save_img: bool = False, hq: bool = False, check_combat: bool
         composite_kb = obs_mod.build_composite(
             im, heading_deg, heading_iou, has_f, f_ratio, saved_path,
             hq=hq, f_text=f_text, moved_px=moved_px, possibly_stuck=possibly_stuck,
+            camera_deg=camera_deg, camera_snr=camera_snr,
         )
     return {
         "foreground": fg,
@@ -908,6 +956,9 @@ def run_end_observe(save_img: bool = False, hq: bool = False, check_combat: bool
         "heading_deg": heading_deg,
         "heading_cardinal": obs_mod.cardinal_from_deg(heading_deg) if heading_deg >= 0 else None,
         "heading_iou": heading_iou,
+        "camera_deg": camera_deg,
+        "camera_cardinal": obs_mod.cardinal_from_deg(camera_deg) if camera_deg >= 0 else None,
+        "camera_snr": camera_snr,
         "has_f_prompt": has_f,
         "f_match_ratio": f_ratio,
         "f_text": f_text,
@@ -955,6 +1006,8 @@ def main():
             elif op == "preflight":
                 sr_running, needs_admin = check_starrail_needs_admin()
                 sw, sh = get_screen_size()
+                gx, gy, gw, gh = ui_coords.get_game_rect()
+                ok_16_9, aspect = ui_coords.check_aspect_16_9(gw, gh)
                 game_exe = config_loader.get_game_exe_path()
                 events.append({
                     "op": "preflight",
@@ -965,6 +1018,10 @@ def main():
                     "foreground": get_foreground_title(),
                     "is_game_foreground": is_hsr_foreground(),
                     "screen_size": f"{sw}x{sh}",
+                    "game_client_rect": [gx, gy, gw, gh],
+                    "game_aspect_ratio": aspect,
+                    "is_16_9": ok_16_9,
+                    "kill_switch": "F12 or top-left corner (0,0)",
                     "px_per_deg": px_per_deg,
                     "default_move_key": default_move_key,
                     "anti_stuck": anti_stuck,
@@ -1036,10 +1093,11 @@ def main():
                 x, y = int(a[0]), int(a[1])
                 btn = a[2].strip().lower() if len(a) > 2 and a[2].strip() else "left"
                 ms = int(a[3]) if len(a) > 3 and a[3].strip() else 80
+                sx_px, sy_px = ui_coords.ref_to_screen(x, y)
                 sw, sh = get_screen_size()
-                abs_x = int(round(x * 65535.0 / max(1, sw - 1)))
-                abs_y = int(round(y * 65535.0 / max(1, sh - 1)))
-                user32.SetCursorPos(x, y)
+                abs_x = int(round(sx_px * 65535.0 / max(1, sw - 1)))
+                abs_y = int(round(sy_px * 65535.0 / max(1, sh - 1)))
+                user32.SetCursorPos(sx_px, sy_px)
                 user32.mouse_event(MOUSEEVENTF_MOVE | 0x8000, abs_x, abs_y, 0, 0)
                 time.sleep(0.10)
                 down = MOUSEEVENTF_RIGHTDOWN if btn == "right" else MOUSEEVENTF_LEFTDOWN
@@ -1047,7 +1105,7 @@ def main():
                 user32.mouse_event(down | 0x8000, abs_x, abs_y, 0, 0)
                 time.sleep(max(0, ms) / 1000.0)
                 user32.mouse_event(up | 0x8000, abs_x, abs_y, 0, 0)
-                events.append({"op": "abs_click", "x": x, "y": y, "btn": btn, "ms": ms})
+                events.append({"op": "abs_click", "x": x, "y": y, "screen_x": sx_px, "screen_y": sy_px, "btn": btn, "ms": ms})
 
             elif op == "drag":
                 a = arg.split(",")
@@ -1215,7 +1273,7 @@ def main():
                 a = arg.split(",")
                 delta = int(a[0])
                 if len(a) >= 3 and a[1].strip() and a[2].strip():
-                    sx, sy = int(a[1]), int(a[2])
+                    sx, sy = ui_coords.ref_to_screen(int(a[1]), int(a[2]))
                     sw, sh = get_screen_size()
                     abs_x = int(round(sx * 65535.0 / max(1, sw - 1)))
                     abs_y = int(round(sy * 65535.0 / max(1, sh - 1)))

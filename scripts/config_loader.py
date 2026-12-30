@@ -20,6 +20,19 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
 LOCAL_CONFIG_PATH = os.path.join(ROOT_DIR, "config.local.json")
 EXAMPLE_CONFIG_PATH = os.path.join(ROOT_DIR, "config.example.json")
+LOCAL_PROFILE_PATH = os.path.join(ROOT_DIR, "profile.local.json")
+EXAMPLE_PROFILE_PATH = os.path.join(ROOT_DIR, "profile.example.json")
+
+PROFILE_DEFAULTS: dict[str, Any] = {
+    "owned_helpers": {
+        "the_herta": False,
+        "topaz": False,
+        "acheron": False,
+        "zero_dmg_healer": True,
+    },
+    "chest_finder_preference": "auto",
+    "zero_import_tasks_enabled": True,
+}
 
 DEFAULTS: dict[str, Any] = {
     "game_exe_path": "",
@@ -90,6 +103,40 @@ def get_resolution() -> tuple[int, int]:
         except Exception:
             pass
     return 2560, 1440
+
+
+def load_profile() -> dict[str, Any]:
+    prof = json.loads(json.dumps(PROFILE_DEFAULTS))
+    for path in (EXAMPLE_PROFILE_PATH, LOCAL_PROFILE_PATH):
+        raw = _read_json(path)
+        if not raw:
+            continue
+        for k, v in raw.items():
+            if k == "owned_helpers" and isinstance(v, dict):
+                prof["owned_helpers"].update(v)
+            elif not k.startswith("_"):
+                prof[k] = v
+    return prof
+
+
+def get_chest_finder_mode(profile: dict[str, Any] | None = None) -> str:
+    """Resolve best chest-finding strategy for the user's character box.
+
+    Returns one of:
+      - 'herta_radar'    : Own The Herta -> cast technique E to mark chests on minimap/big-map
+      - 'topaz_numby'    : Own Topaz & Numby -> Numby passively guides to nearby chests
+      - 'gadget_or_guide': No radar character -> use regional Treasure-Seeking Gadget + guides/chests/
+    """
+    prof = profile if profile is not None else load_profile()
+    pref = str(prof.get("chest_finder_preference", "auto")).strip().lower()
+    if pref in ("herta_radar", "topaz_numby", "gadget_or_guide"):
+        return pref
+    helpers = prof.get("owned_helpers") or {}
+    if helpers.get("the_herta"):
+        return "herta_radar"
+    if helpers.get("topaz"):
+        return "topaz_numby"
+    return "gadget_or_guide"
 
 
 if __name__ == "__main__":

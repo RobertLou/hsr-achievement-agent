@@ -6,6 +6,8 @@ on:
       - 'guides/**'
       - 'templates/**'
       - 'docs/**'
+      - 'config/**'
+      - 'tests/**'
       - 'scripts/**/*.py'
       - 'scripts/sync_achievements.mjs'
       - '.github/workflows/validate-guides.yml'
@@ -13,6 +15,8 @@ on:
     branches: [main]
     paths:
       - 'guides/**'
+      - 'config/**'
+      - 'tests/**'
       - 'scripts/**/*.py'
       - 'scripts/sync_achievements.mjs'
       - '.github/workflows/validate-guides.yml'
@@ -30,16 +34,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Syntax-check all Python scripts
-        run: python3 -m compileall -q scripts
-
-      - name: Validate guide cards, chests metadata, privacy & links
-        run: python3 scripts/validate_guides.py
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Syntax-check all Python scripts
+        run: python3 -m compileall -q scripts
+
+      - name: Run offline unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate guide cards, chests metadata, privacy & links
+        run: python3 scripts/validate_guides.py
 
       - name: Verify achievement scanner
         run: node scripts/sync_achievements.mjs --scan-guides-only

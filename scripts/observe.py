@@ -91,7 +91,9 @@ _RAPID_OCR = None
 
 
 def detect_minimap_heading(im: Image.Image) -> tuple[float, float]:
-    """Return (heading_deg, iou) where 0=North, 90=East, 180=South, 270=West."""
+    """Return (heading_deg, iou) for player chevron (0=N, 90=E, 180=S, 270=W).
+    Uses center-connected-component filtering so nearby blue anchor/map icons cannot corrupt the mask.
+    """
     global _CHEVRON_TEMPLATES
     if _CHEVRON_TEMPLATES is None:
         _CHEVRON_TEMPLATES = [(deg, _make_chevron(deg, 33)) for deg in range(0, 360, 3)]
@@ -100,10 +102,36 @@ def detect_minimap_heading(im: Image.Image) -> tuple[float, float]:
     cx0, cy0 = 188.0 * w / 2560.0, 202.0 * h / 1440.0
     half = 16.5 * w / 1920.0
     crop = im.crop((cx0 - half, cy0 - half, cx0 + half, cy0 + half)).resize((33, 33), Image.BILINEAR)
-    obs = [1 if (b > 190 and g > 140 and r < 100 and (b - r) > 100) else 0 for (r, g, b) in crop.get_flattened_data()]
+    raw = [1 if (b > 190 and g > 140 and r < 100 and (b - r) > 100) else 0 for (r, g, b) in crop.get_flattened_data()]
+    if sum(raw) < 30:
+        return -1.0, 0.0
+
+    # Keep only the 8-connected blue component touching the center 7x7 core (x,y in 13..19)
+    obs = [0] * (33 * 33)
+    stack = []
+    for yy in range(13, 20):
+        row_off = yy * 33
+        for xx in range(13, 20):
+            idx = row_off + xx
+            if raw[idx] and not obs[idx]:
+                obs[idx] = 1
+                stack.append((xx, yy))
+    while stack:
+        x, y = stack.pop()
+        for ny in (y - 1, y, y + 1):
+            if 0 <= ny < 33:
+                row_off = ny * 33
+                for nx in (x - 1, x, x + 1):
+                    if 0 <= nx < 33:
+                        idx = row_off + nx
+                        if raw[idx] and not obs[idx]:
+                            obs[idx] = 1
+                            stack.append((nx, ny))
+
     obs_sum = sum(obs)
     if obs_sum < 30:
-        return -1.0, 0.0
+        obs = raw
+        obs_sum = sum(obs)
 
     best_deg, best_iou = 0, -1.0
     for deg, tpl in _CHEVRON_TEMPLATES:
@@ -120,6 +148,68 @@ def detect_minimap_heading(im: Image.Image) -> tuple[float, float]:
             best_iou = iou
             best_deg = deg
     return float(best_deg), round(best_iou, 3)
+
+
+def detect_minimap_camera(im: Image.Image) -> tuple[float, float]:
+    """Return (camera_deg, snr) from the minimap's 90-deg pale-cyan camera view cone (r=24..74px @ 2560x1440).
+    Unlike the player chevron, the camera cone rotates instantaneously on mouse movement without pressing W
+    and is immune to small icons or wall collisions.
+    """
+    if np is None:
+        return -1.0, 0.0
+    w, h = im.size
+    sx, sy = w / 2560.0, h / 1440.0
+    cx, cy = 188.0 * sx, 202.0 * sy
+    r_in = max(8.0, 24.0 * sx)
+    r_out = max(24.0, 74.0 * sx)
+    x0 = max(0, int(cx - r_out - 2))
+    y0 = max(0, int(cy - r_out - 2))
+    x1 = min(w, int(cx + r_out + 2))
+    y1 = min(h, int(cy + r_out + 2))
+    if x1 - x0 < 16 or y1 - y0 < 16:
+        return -1.0, 0.0
+
+    patch = np.array(im.crop((x0, y0, x1, y1)), dtype=np.float32)
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    dx = xx - cx
+    dy = yy - cy
+    rr = np.hypot(dx, dy)
+    mask_ann = (rr >= r_in) & (rr <= r_out)
+    if not mask_ann.any():
+        return -1.0, 0.0
+
+    ang = (np.degrees(np.arctan2(dx, -dy)) + 360.0) % 360.0
+    R, G, B = patch[:, :, 0], patch[:, :, 1], patch[:, :, 2]
+    # Translucent pale-cyan camera cone has moderate (B - R) in (8, 72];
+    # reject saturated solid-blue Space Anchor / map icons where (B - R) > 72!
+    diff_br = B - R
+    cyan = np.clip(diff_br, 0.0, 45.0) * ((B > 90.0) & (G > 80.0) & (diff_br > 8.0) & (diff_br <= 72.0))
+
+    bin_idx = np.clip((ang[mask_ann] // 10.0).astype(np.int32), 0, 35)
+    vals = cyan[mask_ann]
+    sums = np.bincount(bin_idx, weights=vals, minlength=36)
+    cnts = np.bincount(bin_idx, minlength=36)
+    bins = np.where(cnts > 0, sums / np.maximum(1, cnts), 0.0)
+
+    # 90-degree (9-bin) circular MEDIAN peak search: immune to narrow 1-2 bin icon spikes!
+    scores = [float(np.median([bins[(b + k) % 36] for k in range(-4, 5)])) for b in range(36)]
+    best_b = int(np.argmax(scores))
+    bg_med = float(np.median(bins))
+    snr = round(scores[best_b] - bg_med, 2)
+    if snr < 4.0:
+        return -1.0, snr
+
+    best_center = (best_b + 0.5) * 10.0
+    ang_ann = ang[mask_ann]
+    diff = ((ang_ann - best_center + 540.0) % 360.0) - 180.0
+    w_cone = np.clip(vals - bg_med, 0.0, None) * (np.abs(diff) <= 50.0)
+    rad = np.radians(ang_ann)
+    sx_c = float((w_cone * np.sin(rad)).sum())
+    sy_c = float((w_cone * np.cos(rad)).sum())
+    if abs(sx_c) + abs(sy_c) < 1e-3:
+        return -1.0, 0.0
+    cam_deg = round((math.degrees(math.atan2(sx_c, sy_c)) + 360.0) % 360.0, 1)
+    return cam_deg, snr
 
 
 def detect_f_prompt(im: Image.Image) -> tuple[bool, float]:
@@ -501,6 +591,8 @@ def build_composite(
     f_text: str | None = None,
     moved_px: float | None = None,
     possibly_stuck: bool | None = None,
+    camera_deg: float = -1.0,
+    camera_snr: float = 0.0,
 ) -> float:
     w, h = im.size
     mx1, my1, mx2, my2 = int(28 * w / 2560), int(42 * h / 1440), int(348 * w / 2560), int(362 * h / 1440)
@@ -544,6 +636,11 @@ def build_composite(
         md.line([(mcx, mcy), (ex, ey)], fill=(255, 220, 40), width=3 if hq else 2)
         r_dot = 4 if hq else 3
         md.ellipse([ex - r_dot, ey - r_dot, ex + r_dot, ey + r_dot], fill=(255, 80, 80))
+    if camera_deg >= 0 and camera_snr >= 4.0:
+        crad = math.radians(camera_deg)
+        cex = mcx + math.sin(crad) * (arrow_len + 10)
+        cey = mcy - math.cos(crad) * (arrow_len + 10)
+        md.line([(mcx, mcy), (cex, cey)], fill=(80, 235, 255), width=2)
 
     fp = im.crop((fx1, fy1, fx2, fy2)).resize((fp_w, fp_h), Image.BICUBIC)
     main_view = im.resize((mv_w, mv_h), Image.BICUBIC)
@@ -578,7 +675,9 @@ def build_composite(
     cd = ImageDraw.Draw(canvas)
     y0 = mm_sz + (12 if hq else 6)
     lh = 26 if hq else 19
-    hd_txt = f"HDG: {heading_deg:.0f} ({cardinal_ascii(heading_deg)})" if heading_deg >= 0 else "HDG: N/A"
+    hd_txt = f"HDG:{heading_deg:.0f}({cardinal_ascii(heading_deg)})" if heading_deg >= 0 else "HDG:N/A"
+    if camera_deg >= 0 and camera_snr >= 4.0:
+        hd_txt += f" CAM:{camera_deg:.0f}({cardinal_ascii(camera_deg)})"
     cd.text((8, y0), hd_txt, fill=(255, 230, 80), font=font)
 
     mov_txt = f"IoU:{heading_iou:.2f}"
@@ -618,9 +717,22 @@ def main():
 
     fg = "" if args.image else get_foreground_title()
     is_game = True if args.image else (fg.strip() in ("崩坏：星穹铁道", "Honkai: Star Rail"))
-    im = Image.open(args.image).convert("RGB") if args.image else ImageGrab.grab().convert("RGB")
+    if args.image:
+        im = Image.open(args.image).convert("RGB")
+    else:
+        try:
+            tools_dir = os.path.join(SCRIPT_DIR, "tools")
+            if tools_dir not in sys.path:
+                sys.path.insert(0, tools_dir)
+            from win_capture import get_hsr_client_rect
+
+            gx, gy, gw, gh = get_hsr_client_rect()
+            im = ImageGrab.grab(bbox=(gx, gy, gx + gw, gy + gh)).convert("RGB")
+        except Exception:
+            im = ImageGrab.grab().convert("RGB")
 
     heading_deg, heading_iou = detect_minimap_heading(im)
+    camera_deg, camera_snr = detect_minimap_camera(im) if heading_iou >= 0.45 else (-1.0, 0.0)
     has_f, f_ratio = detect_f_prompt(im)
 
     f_text = None
@@ -660,6 +772,8 @@ def main():
             f_text=f_text,
             moved_px=moved_px,
             possibly_stuck=possibly_stuck,
+            camera_deg=camera_deg,
+            camera_snr=camera_snr,
         )
         saved_path = args.out
 
@@ -671,6 +785,9 @@ def main():
         "heading_deg": heading_deg,
         "heading_cardinal": cardinal_from_deg(heading_deg) if heading_deg >= 0 else None,
         "heading_iou": heading_iou,
+        "camera_deg": camera_deg,
+        "camera_cardinal": cardinal_from_deg(camera_deg) if camera_deg >= 0 else None,
+        "camera_snr": camera_snr,
         "has_f_prompt": has_f,
         "f_match_ratio": f_ratio,
         "f_text": f_text,

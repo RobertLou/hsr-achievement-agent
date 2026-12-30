@@ -15,9 +15,9 @@
 > [AGENTS.md](AGENTS.md) 与 [CLAUDE.md](CLAUDE.md) 已内置冷启动门禁：首次运行会自动引导完成依赖安装、游戏路径探测、**个人未完成成就列表同步/导入**与视角标定，不会在未知进度时盲跑。
 
 > **⚠️ 环境前提与免责声明**
-> - **默认分辨率**：视觉模板与固定 UI 坐标主要基于 **`2560 × 1440` (16:9)** 标定（其他分辨率需按需微调或重新标定）。
-> - **系统权限**：Windows 客户端（`StarRail.exe`）默认以管理员权限运行，操控脚本需在**管理员权限终端**下执行，且内置前台窗口锁（非游戏前台立即安全中止）。
-> - **免责声明**：本项目仅供 AI Agent 自动化工程、计算机视觉感知与个人学习研究参考；请遵守游戏用户协议，自行评估与承担本地键鼠模拟带来的相关风险。
+> - **分辨率与窗口模式**：核心引擎已通过 `scripts/ui_coords.py` + `config/ui_layout.json` 自动适配 **任意 16:9 分辨率（1080p / 1440p / 4K）的全屏与窗口化模式**。
+> - **系统权限与物理急停**：Windows 客户端（`StarRail.exe`）默认以管理员权限运行，操控脚本需在**管理员权限终端**下执行；内置精确前台窗口锁、16 项危险按钮硬拦截以及 **全局物理急停（按 `F12` 或鼠标甩至左上角 `(0,0)` 立即终止并释放所有按键）**。
+> - **免责声明**：本项目坚持纯视觉识别 + 标准模拟输入（不读/不改游戏内存、不注入 DLL、不篡改协议），仅供 AI Agent 自动化工程、计算机视觉感知与个人学习研究参考；请遵守游戏用户协议，自行评估与承担本地键鼠模拟带来的相关风险。
 
 ---
 
@@ -99,18 +99,20 @@ hsr-achievement-agent/
 
 > 完整交互式步骤、米游社网页导出方式与故障排查请直接阅读 **[SETUP.md](SETUP.md)**。
 
-1. **安装依赖与初始化配置**（Windows 管理员终端，Python 3.10+ & Node.js 20+）：
+1. **一键初始化与环境体检**（Windows 管理员终端，Python 3.10+ & Node.js 20+）：
    ```powershell
-   pip install -r requirements.txt
-   Copy-Item config.example.json config.local.json   # 填入本机 StarRail.exe 路径
+   .\setup.ps1
+   # 随时单独复查环境或导出脱敏排障报告：
+   python scripts/doctor.py --report
    ```
-2. **同步你的个人未完成成就并匹配 `guides/achievement/` 卡片**（输出至本地忽略的 `progress/`）：
+2. **（仅清成就需要，寻箱/模拟宇宙/日常可跳过直跑）导入个人成就并匹配 `guides/achievement/` 卡片**：
    ```powershell
-   node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
-   # 或导入第三方工具导出的成就 JSON：
+   # 推荐免 Cookie：导入椰羊 / UIAF / 星穹工坊 / StarRailTracker 导出的 JSON
    node scripts/sync_achievements.mjs --from-json path\to\exported.json --init-status
+   # 或使用米游社 Cookie 全量同步：
+   node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
    ```
-3. **预检与标定后交给 AI 启动**：
+3. **标定视角后交给 AI 启动**（按 `profile.local.json` 自动适配角色盒）：
    ```powershell
    python scripts/nav_ctrl.py preflight
    .\scripts\calibrate.ps1

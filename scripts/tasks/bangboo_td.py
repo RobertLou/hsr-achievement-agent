@@ -512,9 +512,11 @@ def _execute_verified_plan(
                         break
                     time.sleep(0.15)
                 time.sleep(0.35)
-                tx, ty = grid_xy(r, c)
+                fallback_cells = [(r, c), (r, c), (3, 3), (3, 2), (3, 4), (2, 3), (4, 3), (2, 4)]
                 print(f"  [4*] t={now - t0:4.1f}s card_appeared={appeared}; dragging (1280,1225) -> ({r},{c})", flush=True)
                 for attempt in range(1, 9):
+                    ar, ac = fallback_cells[min(attempt - 1, len(fallback_cells) - 1)]
+                    tx, ty = grid_xy(ar, ac)
                     fast_drag(1280, 1225, tx, ty, dur_ms=300)
                     time.sleep(0.55)
                     bgr_chk1 = grabber.grab()

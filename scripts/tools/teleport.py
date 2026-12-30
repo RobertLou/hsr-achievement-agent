@@ -84,6 +84,7 @@ PLANET_ALIASES: dict[str, list[str]] = {
     "匹诺康尼": ["匹诺康尼"],
     "翁法罗斯": ["翁法罗斯"],
     "二相乐园": ["二相乐园", "二相"],
+    "千星城": ["千星城"],
     "星穹列车": ["星穹列车", "观景车厢", "派对车厢"],
     "列车": ["星穹列车"],
 }
@@ -96,6 +97,18 @@ def norm_text(s: str) -> str:
     return _STRIP_RE.sub("", s or "").lower()
 
 
+_ORDINAL_RE = re.compile(r"(其[一二三四五六七八九十]|[一二三四五六七八九十]层|\d+|东|西|南|北|上|下|中)")
+
+
+def _has_ordinal_conflict(a: str, b: str) -> bool:
+    """Return True if both strings carry distinct trailing/distinguishing ordinal tokens (e.g. 其一 vs 其二)."""
+    oa = _ORDINAL_RE.findall(a)
+    ob = _ORDINAL_RE.findall(b)
+    if oa and ob and oa[-1] != ob[-1]:
+        return True
+    return False
+
+
 def text_match_score(observed: str, target: str) -> float:
     """Return similarity score in [0.0, 1.0]; >= 0.72 is treated as a strong match."""
     a = norm_text(observed)
@@ -104,6 +117,9 @@ def text_match_score(observed: str, target: str) -> float:
         return 0.0
     if a == b:
         return 1.0
+    if _has_ordinal_conflict(a, b):
+        # Never confuse 阴寒狱·其一 with 阴寒狱·其二 or 1层 with 2层
+        return min(0.42, difflib.SequenceMatcher(None, a, b).ratio() * 0.5)
     if b in a:
         # Reward exact substring match, slightly penalize long noisy containers
         return max(0.86, min(0.99, len(b) / max(1, len(a)) + 0.35))
@@ -248,21 +264,30 @@ class TeleportRunner:
         if post_ms > 0:
             time.sleep(post_ms / 1000.0)
 
+    def _to_screen(self, x: int, y: int) -> tuple[int, int]:
+        ox = self.grabber.x if self.grabber is not None else 0
+        oy = self.grabber.y if self.grabber is not None else 0
+        return ox + int(x), oy + int(y)
+
     def click(self, x: int, y: int, post_ms: int = 400):
         self.ensure_safe()
-        nav_ctrl.click_at(int(x), int(y), btn="left", hold_ms=65)
+        sx, sy = self._to_screen(x, y)
+        nav_ctrl.click_at(sx, sy, btn="left", hold_ms=65, ref_coords=False)
         if post_ms > 0:
             time.sleep(post_ms / 1000.0)
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300):
         self.ensure_safe()
-        nav_ctrl.drag_mouse(int(x1), int(y1), int(x2), int(y2), dur_ms=dur_ms)
+        sx1, sy1 = self._to_screen(x1, y1)
+        sx2, sy2 = self._to_screen(x2, y2)
+        nav_ctrl.drag_mouse(sx1, sy1, sx2, sy2, dur_ms=dur_ms, ref_coords=False)
         if post_ms > 0:
             time.sleep(post_ms / 1000.0)
 
     def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280):
         self.ensure_safe()
-        nav_ctrl.move_to(int(x), int(y))
+        sx, sy = self._to_screen(x, y)
+        nav_ctrl.move_to(sx, sy, ref_coords=False)
         time.sleep(0.05)
         for _ in range(max(1, repeats)):
             self.ensure_safe()
@@ -449,19 +474,20 @@ class TeleportRunner:
             self.log(f"Opening 星轨航图 at ({sx}, {sy})")
             self.click(sx, sy, post_ms=1000)
 
-        # Search for planet name in Star Rail Map (with horizontal drag sweep fallback)
+        # Search for planet name in Star Rail Map (full left/right sweep reaches far-left Herta from far-right V4.8 maps)
         drag_sweeps = [
             None,
-            (self.px(1800), self.py(720), self.px(700), self.py(720)),
-            (self.px(700), self.py(720), self.px(1900), self.py(720)),
-            (self.px(700), self.py(720), self.px(1900), self.py(720)),
+            (self.px(1800), self.py(720), self.px(650), self.py(720)),
+            (self.px(650), self.py(720), self.px(1950), self.py(720)),
+            (self.px(650), self.py(720), self.px(1950), self.py(720)),
+            (self.px(650), self.py(720), self.px(1950), self.py(720)),
         ]
         for idx, sweep in enumerate(drag_sweeps):
             if sweep is not None:
                 self.log(f"Panning 星轨航图 sweep #{idx}")
                 self.drag(*sweep, dur_ms=420, post_ms=500)
             im = self.grab_pil()
-            items = self.ocr_region(im, self.box(100, 150, 2460, 1340), scale=0.75)
+            items = self.ocr_region(im, self.box(10, 120, 2540, 1340), scale=0.75)
             hit, sc = self.find_best_ocr(items, kws, threshold=0.70)
             if hit is not None:
                 self.log(f"Clicking planet '{hit['text']}' (score={sc}) at ({hit['cx']}, {hit['cy']})")

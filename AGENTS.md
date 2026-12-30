@@ -7,7 +7,7 @@
 ## 1. 开工前加载策略（两级加载，给上下文减负）
 
 ### 每次开工必读（轻量）
-0. **新用户冷启动门禁（Gate 0 · 首次使用必走）**：先检查 `config.local.json`、`scripts/calibration.json` 与 `progress/status.md`。只要任意一项缺失，或 `progress/status.md` 仍包含 `<你的UID>` / `<已完成>` 占位符、尚未读取用户真实未完成成就列表，**严禁直接进游戏跑图**，必须先严格按 [SETUP.md](SETUP.md) 完成初始化后再开工。
+0. **新用户冷启动门禁（Gate 0 · 首次使用必走）**：先运行 `python scripts/doctor.py` 检查 `config.local.json` 与 `scripts/calibration.json`。任一缺失时按 [SETUP.md](SETUP.md)（可一键 `.\setup.ps1`）初始化；**仅清成就查漏补缺时**要求 `progress/status.md` 已读入真实未完成清单（若用户仅做寻箱/模拟宇宙/日常，支持零导入直跑）。
 1. **[progress/status.md](progress/status.md)**：读取当前成就总数、停点与既定优先级队列（严格按看板优先级推进）。
 2. **[progress/daily-plan.md](progress/daily-plan.md)**：仅当顶部状态为**「启用」**时，当日首次开工优先打卡并回写日期；状态为**「暂缓」**则直接跳过。
 3. **[docs/sre-principles.md](docs/sre-principles.md)**：严守消除重复劳作、跨棒 2-Strike 硬熔断与可观测性先行准则。
@@ -48,7 +48,7 @@
 
 - **分阶段启动与前台窗口锁**：
   - **开工启动阶段**：用户明确指令开工而游戏未运行或停在启动器时，优先运行 `python scripts/nav_ctrl.py launch` 直接拉起 `StarRail.exe` 并进大世界。
-  - **实机执行阶段**：所有键鼠必须通过 [scripts/nav_ctrl.py](scripts/nav_ctrl.py)（首选）或 [scripts/hsr_ctrl.ps1](scripts/hsr_ctrl.ps1)（兜底）发送；内置精确前台窗口锁，一旦用户切走窗口/接手桌面立即中止汇报，严禁抢桌面。
+  - **实机执行阶段**：所有键鼠必须通过 [scripts/nav_ctrl.py](scripts/nav_ctrl.py)（首选）或 [scripts/hsr_ctrl.ps1](scripts/hsr_ctrl.ps1)（兜底）发送；内置精确前台窗口锁、全 16:9 分辨率/窗口化自适应、危险词硬拦截与全局急停热键（**`F12`** 或鼠标甩至左上角 `(0,0)` 立即中止并释放按键），严禁抢桌面。
 - **账号资产与 0 体力安全红线（绝对禁止触碰）**：
   1. **0 领取成就星琼**：严禁点击成就奖励或「一键领取」，全部留由用户自行领取；
   2. **0 动用后备开拓力与燃料**：严禁消耗后备开拓力、燃料或星琼换体力；

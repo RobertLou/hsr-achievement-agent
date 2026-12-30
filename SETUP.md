@@ -1,6 +1,16 @@
 # 新用户首次初始化指南（SETUP）
 
-> **致 AI Agent**：当检测到当前仓库缺少 `config.local.json`、`scripts/calibration.json`，或 `progress/status.md` 不存在 / 仍包含 `<你的UID>` / `<已完成>` 等空白占位符时，**严禁直接进游戏跑图**。请严格按本文件 Step 1 → Step 5 依次完成初始化，尤其确保 **Step 3 读取到该用户的真实未完成成就列表**后，再交回 [AGENTS.md](AGENTS.md) 正式开工。
+> **致 AI Agent**：首次在新机器运行前，请先执行 `python scripts/doctor.py`（或引导用户运行 `.\setup.ps1` 一键初始化）。当缺少 `config.local.json` 或 `scripts/calibration.json` 时**严禁直接进游戏跑图**。若用户本次目标是**全量成就查漏补缺**，须按 Step 3 导入真实成就列表；若用户只想先**找宝箱、跑模拟宇宙或清日常**，可直接走「零导入直跑模式」跳过 Step 3。
+
+---
+
+## Step 0 · 一键初始化（推荐）
+
+在 **Windows 管理员权限终端**执行：
+```powershell
+.\setup.ps1
+```
+脚本会自动安装依赖、探测本机 `StarRail.exe` 生成 `config.local.json`、初始化 `profile.local.json`（角色盒配置）与 `progress/` 模板，并运行 `python scripts/doctor.py` 给出体检结果。如需手动逐步配置，继续按 Step 1 → Step 5 执行。
 
 ---
 
@@ -11,11 +21,12 @@
    ```powershell
    pip install -r requirements.txt
    ```
-3. **确认 Node.js 20+**（用于 B 站攻略采集与米游社成就同步，零 npm 包）：
+3. **确认 Node.js 20+**（用于 B 站攻略采集与成就同步，零 npm 包）：
    ```powershell
    node -v
    ```
-4. **分辨率说明**：当前视觉模板与 UI 坐标默认基于 **`2560 × 1440` (16:9)** 标定。若用户屏幕为其他分辨率，先提醒用户可将游戏窗口设为 `2560×1440` 或按需微调固定坐标。
+4. **分辨率与窗口模式**：核心引擎已通过 `scripts/ui_coords.py` 支持 **任意 16:9 分辨率（`1280×720` / `1920×1080` / `2560×1440` / `3840×2160`）的全屏与窗口化模式**；请勿使用非 16:9 比例（如带鱼屏/16:10 全屏时建议切为 16:9 窗口模式）。
+5. **全局物理急停**：任何时候按 **`F12`** 或将鼠标甩到屏幕左上角 `(0, 0)` 都会立刻中止自动化并释放全部按键。
 
 ---
 
@@ -58,15 +69,14 @@
     ```
 - **自动产出**：脚本会将全量数据写入 `progress/achievements.json`，并自动扫描 `guides/achievement/<官方系列目录>/<成就ID>.md`，生成按难度分级（`L1-简单 → L4-特殊受限`）排序的 **`progress/unfinished-matched.md`**（直接列出「用户未完成 × 仓库已有 3 视频攻略」的即跑清单！）。
 
-### 方式 B（已有第三方成就导出文件）
-- 如果用户已在用「椰羊 / 星穹工坊 / 崩铁成就追踪器」等工具，让用户提供导出的 JSON 文件路径，运行：
+### 方式 B（推荐·免 Cookie）：导入第三方成就导出文件
+- 支持直接导入 **椰羊 / UIAF / 星穹工坊 / StarRailTracker** 等工具导出的 JSON（兼容 `{list:[{id,status}]}`, `{finished:[...]}`, `{achievements:{id:bool}}` 及数组格式），无需手动抓 Cookie：
   ```powershell
-  node scripts/sync_achievements.mjs --from-json path\to\exported.json
+  node scripts/sync_achievements.mjs --from-json path\to\exported.json --init-status
   ```
-  或由 AI 直接读取 JSON / 用户粘贴的未完成清单，与 `guides/achievement/` 匹配后整理进 `progress/status.md`。
 
-### 方式 C（零登录极速试跑）
-- 若用户暂不想导出全量列表，直接询问用户想先清的**星球/地图或具体成就名**（或进游戏打开成就页查看几条未完成条目），写入 `progress/status.md` 的待清队列即可开始试跑。
+### 方式 C（零登录极速直跑）
+- 若用户暂不想导出成就列表（或本次只想**找宝箱 / 跑模拟宇宙 / 清日常**），可直接跳过成就同步，按需编辑 `profile.local.json` 标注持有的功能角色（大黑塔 / 托帕 / 黄泉等），直接进入 Step 4 标定开跑！
 
 ---
 
