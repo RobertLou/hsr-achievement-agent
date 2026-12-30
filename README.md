@@ -1,6 +1,6 @@
-# HSR Achievement Agent（星穹铁道全功能 AI Agent 与攻略工具箱）
+# HSR Agent（星穹铁道全功能 AI Agent 与攻略工具箱）
 
-面向 AI Agent 的《崩坏：星穹铁道》**全功能自动化与结构化攻略框架**（从全系列成就查漏补缺起步，持续扩展至大世界寻箱、模拟宇宙、活动小游戏与日常托管）。
+面向 AI Agent 的《崩坏：星穹铁道》**全功能自动化与结构化攻略框架**（覆盖全系列成就查漏补缺、大世界寻箱、书籍图鉴收集、模拟宇宙、活动小游戏与日常托管）。
 
 - **四层解耦架构**：将「个人成就账本（本地忽略）」「公共单成就攻略卡片库」「低延迟视觉感知与 Win32 控键引擎」「主控 / 短生命周期子 Agent 执行协议」彻底分层。
 - **低上下文 / 低延迟操控**：以纯 JSON 状态观测（小地图朝向、光流位移、RapidOCR `F` 提示、战斗 HUD 满能量判定、成就弹窗自动抓拍）取代高频高清截图，将单步响应压缩至毫秒级。
@@ -10,7 +10,7 @@
 >
 > 以**管理员权限**打开任意 AI 编程工具（Antigravity / Claude Code / Cursor / Codex），直接发送：
 > ```text
-> 帮我克隆 github.com/RobertLou/hsr-achievement-agent，按 SETUP.md 自动配好环境并读取我的成就列表，带我清星铁成就。
+> 帮我克隆 github.com/RobertLou/hsr-agent，按 SETUP.md 自动配好环境，带我清星铁成就、找宝箱或收集书籍。
 > ```
 > [AGENTS.md](AGENTS.md) 与 [CLAUDE.md](CLAUDE.md) 已内置冷启动门禁：首次运行会自动引导完成依赖安装、游戏路径探测、**个人未完成成就列表同步/导入**与视角标定，不会在未知进度时盲跑。
 
@@ -41,8 +41,8 @@
 
 | 游戏功能模块 | 当前状态 | 对应攻略库 / 核心脚本 |
 | --- | :---: | --- |
-| **全系列成就查漏补缺** | ✅ 主力成熟 | `guides/achievement/`（140 张卡片）· `sync_achievements.mjs` · `bili-guide.mjs` |
-| **大世界宝箱 / 战利品全收集** | 🚧 持续共建中 | `guides/chests/`（六大星球目录 + `_overview.md`）· `chest_hunter.py` · `minimap_planner.py` |
+| **全系列成就查漏补缺** | ✅ 主力成熟 | `guides/achievement/`（141 张卡片）· `sync_achievements.mjs` · `bili-guide.mjs` |
+| **大世界宝箱 / 战利品与书籍图鉴全收集** | 🚧 持续共建中 | `guides/chests/`（六大星球目录 + `_overview.md`）· `chest_hunter.py` · `minimap_planner.py` |
 | **模拟宇宙（黄金与机械 / 不可知域 / 蝗灾）** | ✅ 半自动可用 | `tools/su_room_runner.py` · `tools/su_ud_overwrite.py` |
 | **高难小游戏 / 联动塔防 / 2D 跳跳乐** | ✅ 专项覆盖 | `tools/jump2d_step.py` · `tools/bird_pilot.py` · `tasks/bangboo_td.py` · `tasks/hanu_wars_auto.py` 等 |
 | **日常委托 / 实训 / 授权自然体力托管** | ✅ 规则落地 | `progress/daily-plan.md`（模板见 `templates/daily-plan.md`，严守 0 动后备体力红线） |
@@ -53,7 +53,7 @@
 ## 目录结构
 
 ```text
-hsr-achievement-agent/
+hsr-agent/
 ├── README.md                    # 项目总览与快速入口
 ├── SETUP.md                     # 新用户首次初始化 SOP（依赖/配置/成就同步/视角标定）
 ├── AGENTS.md                    # AI Agent 工作总约定（冷启动门禁、安全红线、自进化闭环）
@@ -70,7 +70,7 @@ hsr-achievement-agent/
 │   └── lessons-learned.md       # 按主题分组的实机踩坑与经验库
 ├── guides/                      # 多模块公共攻略知识库（无状态，持续向星铁全功能扩展）
 │   ├── README.md                # 攻略库总入口（成就 / 宝箱等模块导航）
-│   ├── achievement/             # 成就单卡片库（按官方大类分目录，140 条卡片）
+│   ├── achievement/             # 成就单卡片库（按官方大类分目录，141 条卡片）
 │   │   ├── README.md            # 官方大类总览、难度分布、验证状态与脚本直链（自动生成）
 │   │   ├── index.json           # 机器可读全量索引（自动生成）
 │   │   ├── 404-众秘探奇/         # <成就ID>.md 单卡片 + _overview.md 通用规划

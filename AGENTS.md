@@ -1,4 +1,4 @@
-# Agent 工作总约定（HSR Achievement Agent）
+# Agent 工作总约定（HSR Agent）
 
 本文件定义任何 AI 助手接手本工作区时必须遵守的硬性规范与文档加载策略。
 

@@ -1,4 +1,4 @@
-"""Local configuration loader for HSR Achievement Agent.
+"""Local configuration loader for HSR Agent.
 
 Resolution order (highest priority first):
   1. Environment variables: HSR_GAME_EXE, HSR_TRACKER_DIR, BILI_COOKIE_FILE

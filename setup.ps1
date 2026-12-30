@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-click Windows setup & environment verification for HSR Achievement Agent.
+  One-click Windows setup & environment verification for HSR Agent.
 .DESCRIPTION
   1. Verifies Administrator privileges, Python 3.10+, and Node.js 20+.
   2. Installs Python dependencies from requirements.txt.
