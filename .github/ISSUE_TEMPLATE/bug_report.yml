@@ -1,0 +1,59 @@
+name: "🐛 脚本 / 运行问题反馈"
+description: "反馈脚本报错、识别失效、传送异常、分辨率适配或操控问题"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先在管理员终端运行 `python scripts/doctor.py --report` 生成**不含个人隐私（无 UID/路径/Cookie）**的环境体检报告并粘贴到下方，能大幅加快定位速度。
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 简述你运行了什么任务，期望发生什么，实际发生了什么。
+      placeholder: "例如：在 1920x1080 窗口模式下运行 teleport.py 切换到某子地图时报错..."
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: 复现命令 / 涉及脚本
+      placeholder: "例如：python scripts/tools/teleport.py --planet 仙舟 --map 幽囚狱 --anchor 阴寒狱·其一"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: display_mode
+    attributes:
+      label: 游戏显示模式与分辨率
+      options:
+        - "1920x1080 全屏 / 无边框"
+        - "1920x1080 窗口化"
+        - "2560x1440 全屏 / 无边框"
+        - "2560x1440 窗口化"
+        - "3840x2160 (4K) 16:9"
+        - "其他 16:9 分辨率"
+        - "非 16:9（如 16:10 / 带鱼屏）"
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor_report
+    attributes:
+      label: 环境体检报告（`python scripts/doctor.py --report`）
+      description: 请粘贴脱敏报告输出（如无法运行，请注明 Python 版本与操作系统）。
+      render: json
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错日志或截图（请先遮挡个人 UID）
+      description: 粘贴终端报错输出，或直接拖入打码后的截图。
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,20 @@
+name: "💡 功能建议 / 外部工具接入"
+description: "提出新自动化能力建议，或推荐可收录进 integrations/ 的星铁开源社区工具"
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 使用场景与痛点
+      description: 描述你想解决什么游戏内高频/痛点场景。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案或开源工具信息
+      description: 若推荐社区工具接入 `integrations/`，请附上官方 GitHub 仓库链接、开源协议与核心互补能力。
+    validations:
+      required: true

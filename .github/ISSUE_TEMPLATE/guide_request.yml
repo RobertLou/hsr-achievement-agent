@@ -1,0 +1,40 @@
+name: "🗺️ 攻略纠错 / 缺图许愿"
+description: "反馈既有成就卡片/宝箱路线中的过时或错误描述，或提出想补充的地图与成就"
+title: "[Guide] "
+labels: ["documentation"]
+body:
+  - type: dropdown
+    id: guide_type
+    attributes:
+      label: 攻略类型
+      options:
+        - "成就卡片纠错（guides/achievement/）"
+        - "地图宝箱路线纠错或许愿（guides/chests/）"
+        - "书籍查漏补充（guides/books.md）"
+        - "外部社区工具卡片修订（integrations/）"
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: 涉及的成就 ID / 地图名 / 文件路径
+      placeholder: "例如：4053017 我的爱车，或 guides/chests/05-翁法罗斯/..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: 纠错说明或补充内容
+      description: 请写清实机发现的差异（精确锚点名、楼层、交互选项或避坑点）；若为缺图许愿，可写明版本与难点。
+    validations:
+      required: true
+
+  - type: input
+    id: bvids
+    attributes:
+      label: 参考视频 BV 号 / 攻略链接（可选）
+      placeholder: "例如：BV1xxxxxxxxx"
+    validations:
+      required: false

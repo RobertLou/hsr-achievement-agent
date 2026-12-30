@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📖 首次安装与环境初始化文档（SETUP.md）
+    url: https://github.com/RobertLou/hsr-agent/blob/main/SETUP.md
+    about: 首次运行、依赖安装、成就导入或视角校准问题请先查看这里
+  - name: 🤝 社区共建与提交 PR 指南（CONTRIBUTING.md）
+    url: https://github.com/RobertLou/hsr-agent/blob/main/CONTRIBUTING.md
+    about: 如果你已经实机跑通某条成就或地图宝箱路线，欢迎直接提 PR 共建
