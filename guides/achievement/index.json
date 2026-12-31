@@ -1,5 +1,18 @@
 [
   {
+    "id": "4044027",
+    "title": "雕刻灾难",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L1-简单",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [],
+    "bvids": [],
+    "path": "404-众秘探奇/4044027.md"
+  },
+  {
     "id": "4045708",
     "title": "蛋糕不是个谎言",
     "series": "众秘探奇",
