@@ -90,11 +90,18 @@
 ### 7. `hsr_ctrl.ps1`（兜底：PowerShell Win32 键鼠控制）
 - 内置 `SetProcessDPIAware()` 与前台窗口保护锁，作为纯 PowerShell 兜底方案保留。
 
-### 8. `sync_achievements.mjs`（个人成就同步 / 导入与难度分级匹配）
-- **依赖**：Node.js 20+（零 npm 包，原生 `fetch`）。
-- **功能**：通过米游社网页 Cookie 拉取全量成就（强制 `show_hide=true&need_all=true`）或导入第三方 JSON，自动扫描 `guides/achievement/<官方系列目录>/<成就ID>.md`，输出按难度分级（`L1-简单 → L4-特殊受限`）排序的 `progress/unfinished-matched.md`，并可在首次冷启动时用 `--init-status` 初始化空白 `progress/status.md`。
+### 8. `sync_achievements.mjs` + `mys_login.mjs`（米游社 App 扫码自动续期 + 个人成就同步与分级匹配）
+- **依赖**：Node.js 20+（零 npm 包，原生 `fetch` + 100% 本地离线 QR 生成）。
+- **功能**：
+  - `mys_login.mjs`：通过米游社 App 扫码获取长效 `stoken`（保存至 gitignored 的 `mys-stoken.json`），并支持 `--refresh` 静默换取新鲜 `cookie_token` + `ltoken`（同步写入 `mys-cookie.txt` 及 `config.local.json` 中 `external_tracker_dir/data/cookie.txt`）；
+  - `sync_achievements.mjs`：通过米游社 Cookie 拉取全量成就（强制 `show_hide=true&need_all=true`）或导入第三方 JSON；若 Cookie 过期且本地存在 `mys-stoken.json`，**自动无感续期后重试**。自动扫描 `guides/achievement/<官方系列目录>/<成就ID>.md`，输出按难度分级（`L1-简单 → L4-特殊受限`）排序的 `progress/unfinished-matched.md`，并可在首次冷启动时用 `--init-status` 初始化空白 `progress/status.md`。
 - **用法**：
   ```powershell
+  # 首次（或数月后 stoken 过期时）：弹出本地高清二维码，用米游社 App 扫一次即可
+  node scripts/mys_login.mjs
+
+  # 后续日常同步：无需再传 --cookie，Cookie 过期时自动用 stoken 无感续期
+  node scripts/sync_achievements.mjs
   node scripts/sync_achievements.mjs --cookie path\to\mys-cookie.txt --init-status
   node scripts/sync_achievements.mjs --from-json path\to\exported.json --init-status
   node scripts/sync_achievements.mjs --scan-guides-only

@@ -16,6 +16,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_COOKIE_FILE, DEFAULT_STOKEN_FILE, refreshCookieFromSToken } from './mys_login.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.dirname(__dirname)
@@ -43,6 +44,7 @@ const DIFFICULTY_RANK = Object.fromEntries(DIFFICULTY_ORDER.map((d, i) => [d, i]
 function parseArgs(argv) {
   const opts = {
     cookieFile: process.env.MYS_COOKIE_FILE || '',
+    stokenFile: process.env.MYS_STOKEN_FILE || DEFAULT_STOKEN_FILE,
     fromJson: '',
     initStatus: false,
     scanGuidesOnly: false,
@@ -51,6 +53,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--cookie') opts.cookieFile = argv[++i] || ''
+    else if (a === '--stoken') opts.stokenFile = path.resolve(ROOT, argv[++i] || 'mys-stoken.json')
     else if (a === '--from-json') opts.fromJson = argv[++i] || ''
     else if (a === '--out-dir') opts.outDir = path.resolve(ROOT, argv[++i] || 'progress')
     else if (a === '--init-status') opts.initStatus = true
@@ -59,9 +62,12 @@ function parseArgs(argv) {
       console.log(
         [
           'Usage:',
-          '  node scripts/sync_achievements.mjs --cookie <cookie.txt> [--init-status]',
+          '  node scripts/sync_achievements.mjs [--cookie <cookie.txt>] [--init-status]',
           '  node scripts/sync_achievements.mjs --from-json <file.json> [--init-status]',
           '  node scripts/sync_achievements.mjs --scan-guides-only',
+          '',
+          'Note: When mys-stoken.json exists (created via `node scripts/mys_login.mjs`),',
+          'expired cookies are refreshed automatically without re-scanning.',
         ].join('\n')
       )
       process.exit(0)
@@ -548,14 +554,34 @@ async function main() {
   }
 
   let normalized
+  let cookieAutoRefreshed = false
   if (opts.fromJson) {
     const raw = JSON.parse(fs.readFileSync(opts.fromJson, 'utf8'))
     normalized = normalizeImportedJson(raw)
-  } else if (opts.cookieFile) {
-    normalized = await fetchFromMiYouShe(opts.cookieFile)
   } else {
-    console.error('请提供 --cookie <cookie文件路径> 或 --from-json <json路径>（查看帮助请传 --help）')
-    process.exit(1)
+    const cookiePath = opts.cookieFile || DEFAULT_COOKIE_FILE
+    const hasStoken = Boolean(opts.stokenFile && fs.existsSync(opts.stokenFile))
+    if (!fs.existsSync(cookiePath) && hasStoken) {
+      await refreshCookieFromSToken({ stokenFile: opts.stokenFile, cookieFile: cookiePath })
+      cookieAutoRefreshed = true
+    }
+    if (!fs.existsSync(cookiePath)) {
+      console.error(
+        '未找到 Cookie 或长效凭据：请先运行 `node scripts/mys_login.mjs` 手机扫码登录，或传入 --cookie / --from-json'
+      )
+      process.exit(1)
+    }
+    try {
+      normalized = await fetchFromMiYouShe(cookiePath)
+    } catch (err) {
+      if (hasStoken && !cookieAutoRefreshed) {
+        await refreshCookieFromSToken({ stokenFile: opts.stokenFile, cookieFile: cookiePath })
+        cookieAutoRefreshed = true
+        normalized = await fetchFromMiYouShe(cookiePath)
+      } else {
+        throw err
+      }
+    }
   }
 
   fs.mkdirSync(opts.outDir, { recursive: true })
@@ -576,6 +602,7 @@ async function main() {
     JSON.stringify(
       {
         ok: true,
+        cookie_auto_refreshed: cookieAutoRefreshed,
         total: stats.totalCount,
         finished: stats.finishedCount,
         remaining: stats.unfinished.length,
