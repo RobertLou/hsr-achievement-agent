@@ -128,6 +128,13 @@ def check_python_deps() -> dict[str, Any]:
             importlib.import_module(mod_name)
             installed[mod_name] = True
         except Exception:
+            if mod_name == "rapidocr_onnxruntime":
+                try:
+                    importlib.import_module("rapidocr")
+                    installed[mod_name] = True
+                    continue
+                except Exception:
+                    pass
             installed[mod_name] = False
             missing_pkgs.append(pip_name)
     return {
@@ -203,13 +210,51 @@ def auto_init_local_config(detected_exe: str) -> dict[str, Any]:
     return {"actions": actions}
 
 
+def check_android_runtime() -> dict[str, Any]:
+    """Check ADB, ffmpeg, scrcpy-server jar, device connectivity, and daemon status."""
+    from backends import android_scrcpy as and_b
+
+    adb_bin = shutil.which("adb")
+    ffmpeg_bin = shutil.which("ffmpeg")
+    jar_path = and_b.resolve_scrcpy_jar()
+    serial = and_b.resolve_adb_serial()
+    display_spec = config_loader.get_android_display_spec()
+    daemon_ok, daemon_status = and_b.is_daemon_alive()
+    cal_exists = and_b.ANDROID_CAL_PATH.exists()
+    a_tpl_exists = (SCRIPT_DIR / "f_template_android_a.json").exists()
+    layout_exists = (ROOT_DIR / "config" / "ui_layout_android_gamepad.json").exists()
+    device_online = False
+    if adb_bin and serial:
+        try:
+            r = subprocess.run([adb_bin, "-s", serial, "get-state"], capture_output=True, text=True, timeout=5)
+            device_online = r.returncode == 0 and "device" in (r.stdout or "")
+        except Exception:
+            device_online = False
+    return {
+        "adb_installed": bool(adb_bin),
+        "ffmpeg_installed": bool(ffmpeg_bin),
+        "scrcpy_jar_found": bool(jar_path),
+        "display_spec": display_spec,
+        "serial_configured": bool(serial),
+        "device_online": device_online,
+        "daemon_running": daemon_ok,
+        "daemon_res": daemon_status.get("res") if daemon_ok else None,
+        "daemon_vd_id": daemon_status.get("vd_id") if daemon_ok else None,
+        "calibration_android_exists": cal_exists,
+        "f_template_android_exists": a_tpl_exists,
+        "android_layout_exists": layout_exists,
+    }
+
+
 def run_diagnostics(auto_config: bool = False) -> dict[str, Any]:
+    backend = config_loader.get_backend()
     detected_exe = detect_starrail_exe()
     init_res = auto_init_local_config(detected_exe) if auto_config else {"actions": []}
 
     py_info = check_python_deps()
     node_info = check_node()
     win_info = check_windows_runtime()
+    and_info = check_android_runtime() if backend == "android_scrcpy" else None
     cal_exists = (SCRIPT_DIR / "calibration.json").exists()
     cfg_exists = pathlib.Path(config_loader.LOCAL_CONFIG_PATH).exists()
     profile_info = config_loader.load_profile()
@@ -224,23 +269,43 @@ def run_diagnostics(auto_config: bool = False) -> dict[str, Any]:
         issues.append(f"Missing Python packages: {py_info['missing_pip_packages']} (run: pip install -r requirements.txt)")
     if not node_info["ok"]:
         issues.append("Node.js 20+ not detected (needed for bili-guide.mjs & sync_achievements.mjs)")
-    if win_info.get("is_windows") and not win_info.get("is_admin"):
-        issues.append("Terminal is not running as Administrator (Win32 input will be blocked by UIPI on elevated StarRail.exe)")
-    if not cfg_exists:
-        issues.append("config.local.json missing (run: python scripts/doctor.py --auto-config)")
-    if not detected_exe:
-        issues.append("StarRail.exe path not found automatically (set game_exe_path in config.local.json)")
-    if win_info.get("game_running") and not win_info.get("is_16_9"):
-        issues.append(f"Game aspect ratio {win_info.get('game_resolution')} is not 16:9; set game to a 16:9 fullscreen or windowed resolution (e.g. 1920x1080 or 2560x1440)")
-    if not cal_exists:
-        issues.append("scripts/calibration.json missing (switch to game world and run .\\scripts\\calibrate.ps1)")
+    if backend == "android_scrcpy" and and_info is not None:
+        if not and_info["adb_installed"]:
+            issues.append("adb not found in PATH")
+        if not and_info["ffmpeg_installed"]:
+            issues.append("ffmpeg not found in PATH (needed for H.264 snapshot decoding)")
+        if not and_info["scrcpy_jar_found"]:
+            issues.append("scrcpy-server-v3.1.jar not found (set android_scrcpy_jar or place in cache/android/)")
+        if not and_info["device_online"]:
+            issues.append("Android ADB device not online (check adb devices / android_adb_serial)")
+        if not and_info["android_layout_exists"]:
+            issues.append("config/ui_layout_android_gamepad.json missing")
+        if not and_info["calibration_android_exists"]:
+            issues.append("scripts/calibration.android.json missing (run: python3 scripts/backends/android_scrcpy.py calibrate)")
+        if not and_info["f_template_android_exists"]:
+            issues.append("scripts/f_template_android_a.json missing")
+        if not and_info["daemon_running"]:
+            issues.append("android_scrcpy daemon not running (start: python3 scripts/backends/android_scrcpy.py daemon)")
+    else:
+        if win_info.get("is_windows") and not win_info.get("is_admin"):
+            issues.append("Terminal is not running as Administrator (Win32 input will be blocked by UIPI on elevated StarRail.exe)")
+        if not cfg_exists:
+            issues.append("config.local.json missing (run: python scripts/doctor.py --auto-config)")
+        if not detected_exe:
+            issues.append("StarRail.exe path not found automatically (set game_exe_path in config.local.json)")
+        if win_info.get("game_running") and not win_info.get("is_16_9"):
+            issues.append(f"Game aspect ratio {win_info.get('game_resolution')} is not 16:9; set game to a 16:9 fullscreen or windowed resolution (e.g. 1920x1080 or 2560x1440)")
+        if not cal_exists:
+            issues.append("scripts/calibration.json missing (switch to game world and run .\\scripts\\calibrate.ps1)")
 
     return {
         "ok": len(issues) == 0,
+        "backend": backend,
         "init_actions": init_res["actions"],
         "python": py_info,
         "node": node_info,
         "windows": win_info,
+        "android": and_info,
         "files": {
             "config_local_exists": cfg_exists,
             "game_exe_found": bool(detected_exe),
@@ -254,7 +319,7 @@ def run_diagnostics(auto_config: bool = False) -> dict[str, Any]:
             "owned_helpers": profile_info.get("owned_helpers", {}),
         },
         "safety": {
-            "kill_switch": "F12 or top-left corner (0,0)",
+            "kill_switch": "F12 or top-left corner (0,0)" if backend == "win32" else "daemon SIGTERM / stop RPC (resets UHID neutral)",
             "hard_block_terms_count": len(ui_coords.get_hard_block_texts()),
         },
         "issues": issues,

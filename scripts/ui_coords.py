@@ -21,6 +21,7 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 ROOT_DIR = SCRIPT_DIR.parent
 TOOLS_DIR = SCRIPT_DIR / "tools"
 UI_LAYOUT_PATH = ROOT_DIR / "config" / "ui_layout.json"
+ANDROID_UI_LAYOUT_PATH = ROOT_DIR / "config" / "ui_layout_android_gamepad.json"
 
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -48,24 +49,37 @@ DEFAULT_HARD_BLOCK_TEXTS = (
     "古老梦华",
 )
 
-_LAYOUT_CACHE: dict[str, Any] | None = None
+_LAYOUT_CACHE: dict[str, dict[str, Any]] = {}
 
 
 class KillSwitchError(RuntimeError):
     """Raised immediately when the user triggers the global F12 or top-left corner kill switch."""
 
 
-def load_ui_layout() -> dict[str, Any]:
-    global _LAYOUT_CACHE
-    if _LAYOUT_CACHE is None:
-        if UI_LAYOUT_PATH.exists():
+def get_active_layout_path() -> pathlib.Path:
+    """Return layout JSON path for the active backend (default PC ui_layout.json)."""
+    try:
+        import config_loader
+
+        if config_loader.get_backend() == "android_scrcpy" and ANDROID_UI_LAYOUT_PATH.exists():
+            return ANDROID_UI_LAYOUT_PATH
+    except Exception:
+        pass
+    return UI_LAYOUT_PATH
+
+
+def load_ui_layout(force_path: pathlib.Path | None = None) -> dict[str, Any]:
+    path = force_path if force_path is not None else get_active_layout_path()
+    key = str(path)
+    if key not in _LAYOUT_CACHE:
+        if path.exists():
             try:
-                _LAYOUT_CACHE = json.loads(UI_LAYOUT_PATH.read_text(encoding="utf-8"))
+                _LAYOUT_CACHE[key] = json.loads(path.read_text(encoding="utf-8"))
             except Exception:
-                _LAYOUT_CACHE = {}
+                _LAYOUT_CACHE[key] = {}
         else:
-            _LAYOUT_CACHE = {}
-    return _LAYOUT_CACHE
+            _LAYOUT_CACHE[key] = {}
+    return _LAYOUT_CACHE[key]
 
 
 def get_hard_block_texts() -> tuple[str, ...]:
@@ -115,6 +129,17 @@ def get_ui_roi(name: str, default: tuple[int, int, int, int] | None = None) -> t
 
 def get_game_rect() -> tuple[int, int, int, int]:
     """Return (left, top, width, height) of the active HSR game client area."""
+    try:
+        import config_loader
+
+        if config_loader.get_backend() == "android_scrcpy":
+            spec = config_loader.get_android_display_spec()
+            m = re.fullmatch(r"\s*(\d+)x(\d+)/(\d+)\s*", spec)
+            if m:
+                return 0, 0, int(m.group(1)), int(m.group(2))
+            return 0, 0, 1280, 720
+    except Exception:
+        pass
     if sys.platform != "win32":
         return 0, 0, REF_W, REF_H
     from win_capture import get_hsr_client_rect

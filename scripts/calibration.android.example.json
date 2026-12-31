@@ -1,0 +1,10 @@
+{
+  "deg_per_sec_cw": 105.0,
+  "deg_per_sec_ccw": 105.0,
+  "deg_per_sec": 105.0,
+  "right_stick_magnitude": 32000,
+  "left_stick_magnitude": 32000,
+  "turn_settle_ms": 120,
+  "display_spec": "1280x720/240",
+  "notes": "Template only. Run `python3 scripts/backends/android_scrcpy.py calibrate` to generate local scripts/calibration.android.json."
+}

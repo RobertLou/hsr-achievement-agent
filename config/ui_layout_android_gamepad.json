@@ -1,0 +1,42 @@
+{
+  "_comment": "Android scrcpy VirtualDisplay (1280x720/240) gamepad-mode UI layout & ROIs. Exact minimap/prompt ROIs calibrated on Redmi Note 10 Pro.",
+  "reference_resolution": [1280, 720],
+  "points": {
+    "screen_center": [640, 360],
+    "close_blank_bottom": [640, 640],
+    "combat_speed_2x": [1090, 35],
+    "combat_auto_battle": [1152, 35],
+    "map_express_top": [1075, 148],
+    "map_teleport_btn": [1085, 648],
+    "f1_reward_guide_tab": [230, 50],
+    "f1_conventional_memoir": [80, 160],
+    "esc_achievements_btn": [980, 280],
+    "su_confirm_btn": [1139, 648]
+  },
+  "rois": {
+    "minimap_box": [14, 22, 174, 182],
+    "f_prompt_3d": [710, 385, 1065, 440],
+    "f_prompt_2d": [762, 358, 925, 383],
+    "map_chest_counter": [105, 72, 320, 122],
+    "map_canvas": [140, 115, 972, 628],
+    "combat_top_right": [1050, 10, 1210, 65]
+  },
+  "safety_hard_block_texts": [
+    "一键领取",
+    "领取全部",
+    "领取沉浸",
+    "沉浸奖励",
+    "后备开拓力",
+    "补充开拓力",
+    "使用燃料",
+    "星琼兑换",
+    "兑换星琼",
+    "跃迁10次",
+    "跃迁1次",
+    "消耗星琼",
+    "遗器分解",
+    "光锥分解",
+    "光锥叠影",
+    "古老梦华"
+  ]
+}

@@ -7,6 +7,8 @@ scratch_*.txt
 progress/*
 !progress/README.md
 scripts/calibration.json
+scripts/calibration.android.json
+cache/android/
 config.local.json
 profile.local.json
 .env
