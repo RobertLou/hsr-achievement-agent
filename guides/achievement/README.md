@@ -2,7 +2,7 @@
 
 本目录采用 **「按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片 + 难度分级 + 实机验证状态 + 脚本直链」** 结构，完全无状态（不含个人账号完成勾选），方便 AI 按成就 ID 精准读取与社区多人零冲突共建。
 
-- **实机验证覆盖**：✅ 实机验证通关 **120** 条 / 🟡 仅视频核对·待实机验证 **33** 条（共 **153** 条，其中 **72** 条已挂载自动化脚本）
+- **实机验证覆盖**：✅ 实机验证通关 **124** 条 / 🟡 仅视频核对·待实机验证 **30** 条（共 **154** 条，其中 **73** 条已挂载自动化脚本）
 
 ## 难度分级标准
 
@@ -11,17 +11,17 @@
 | `L1-简单` | **48** | 单点直达、纯对话、一键演奏或常规 0 体力速通（1–3 分钟稳拿） |
 | `L2-中等` | **55** | 多点跑图、多楼层解谜、特定配队控伤、0 体力支援战斗或常规小游戏 |
 | `L3-困难` | **35** | 高精度小游戏、2D 实时跳跳乐、3D 机巧鸟、高难多阶段控伤或模拟宇宙长局规划（推荐配合 `scripts/tools/` 与 `scripts/tasks/`） |
-| `L4-特殊受限` | **15** | 现实跨日刷新、极低概率 RNG、非 0 体力常驻入口或需好友实时互动 |
+| `L4-特殊受限` | **16** | 现实跨日刷新、极低概率 RNG、非 0 体力常驻入口或需好友实时互动 |
 
-## 官方大类目录总览（共 **153** 条独立成就卡片）
+## 官方大类目录总览（共 **154** 条独立成就卡片）
 
 | 官方系列目录 | 卡片数 | 实机验证（已通 / 待验） | 通用规划 | 难度分布（L1 / L2 / L3 / L4） |
 | --- | :---: | :---: | --- | :---: |
 | `404-众秘探奇/` | **28** | ✅ 23 / 🟡 5 | [_overview.md](404-众秘探奇/_overview.md) | 4 / 15 / 9 / 0 |
 | `405-与你同行的回忆/` | **66** | ✅ 56 / 🟡 10 | — | 35 / 18 / 6 / 7 |
-| `407-战意奔涌/` | **26** | ✅ 21 / 🟡 5 | [_overview.md](407-战意奔涌/_overview.md) | 8 / 14 / 2 / 2 |
+| `407-战意奔涌/` | **26** | ✅ 22 / 🟡 4 | [_overview.md](407-战意奔涌/_overview.md) | 8 / 14 / 2 / 2 |
 | `408-瞬息欢愉/` | **4** | ✅ 3 / 🟡 1 | — | 1 / 1 / 0 / 2 |
-| `409-果壳中的宇宙/` | **29** | ✅ 17 / 🟡 12 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 4 |
+| `409-果壳中的宇宙/` | **30** | ✅ 20 / 🟡 10 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 5 |
 
 > 机器可读全量索引见 [index.json](index.json)；新增/修改卡片后请运行 `python scripts/validate_guides.py --rebuild-index` 自动校验并同步索引与本页（新卡片模板见 [templates/guide-card.md](../../templates/guide-card.md)）。
 
@@ -156,7 +156,7 @@
 | `4075208` | 生化危机 | `L2-中等` | 🟡 待实机 | 公开 | `combat` | [`cw_reroll_hunt.py`](../../scripts/tasks/cw_reroll_hunt.py) / [`cw_boss_guard.py`](../../scripts/tasks/cw_boss_guard.py) / [`cw_reroll.ps1`](../../scripts/tasks/cw_reroll.ps1) | [4075208.md](407-战意奔涌/4075208.md) |
 | `4075301` | 炉火不熄，百炼成兵 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) / [`blade_loop.py`](../../scripts/tasks/blade_loop.py) | [4075301.md](407-战意奔涌/4075301.md) |
 | `4075412` | 现学现卖 | `L2-中等` | ✅ 已验证 | 公开 | `combat` | — | [4075412.md](407-战意奔涌/4075412.md) |
-| `4075707` | 笑容的正统性证明 | `L2-中等` | 🟡 待实机 | 公开 | `combat` | — | [4075707.md](407-战意奔涌/4075707.md) |
+| `4075707` | 笑容的正统性证明 | `L2-中等` | ✅ 已验证 | 公开 | `combat` | — | [4075707.md](407-战意奔涌/4075707.md) |
 | `4075302` | 刀声剑声打铁声，声声入耳 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) / [`blade_loop.py`](../../scripts/tasks/blade_loop.py) | [4075302.md](407-战意奔涌/4075302.md) |
 | `4075305` | 万劫不复 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) / [`blade_loop.py`](../../scripts/tasks/blade_loop.py) / [`blade_calyx_6ult.py`](../../scripts/tasks/blade_calyx_6ult.py) | [4075305.md](407-战意奔涌/4075305.md) |
 | `4073405` | 科学怪狗 | `L4-特殊受限` | 🟡 待实机 | 公开 | `combat` | — | [4073405.md](407-战意奔涌/4073405.md) |
@@ -171,7 +171,7 @@
 | `4082608` | 致世界上的另一个我 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `manual` | — | [4082608.md](408-瞬息欢愉/4082608.md) |
 | `4082707` | 速喜朱雀吉行方 | `L4-特殊受限` | ✅ 已验证 | 🔒 | `nav` | — | [4082707.md](408-瞬息欢愉/4082707.md) |
 
-## 409-果壳中的宇宙（29 条）
+## 409-果壳中的宇宙（30 条）
 
 | ID | 成就名 | 难度 | 验证 | 隐藏 | 自动化 | 关联脚本 | 卡片 |
 | --- | --- | :---: | :---: | :---: | :---: | --- | --- |
@@ -184,10 +184,10 @@
 | `4093621` | 1：4：9 | `L2-中等` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4093621.md](409-果壳中的宇宙/4093621.md) |
 | `4092601` | 《菲雅尔塔的春天》 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092601.md](409-果壳中的宇宙/4092601.md) |
 | `4092604` | 铁血战士 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092604.md](409-果壳中的宇宙/4092604.md) |
-| `4092605` | 象征交换与死亡 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092605.md](409-果壳中的宇宙/4092605.md) |
-| `4092606` | 模拟宇宙不是一天建成的 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092606.md](409-果壳中的宇宙/4092606.md) |
+| `4092605` | 象征交换与死亡 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092605.md](409-果壳中的宇宙/4092605.md) |
+| `4092606` | 模拟宇宙不是一天建成的 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092606.md](409-果壳中的宇宙/4092606.md) |
 | `4092607` | 弹指一挥 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092607.md](409-果壳中的宇宙/4092607.md) |
-| `4092608` | 重返克兰达夫 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092608.md](409-果壳中的宇宙/4092608.md) |
+| `4092608` | 重返克兰达夫 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092608.md](409-果壳中的宇宙/4092608.md) |
 | `4092617` | 智库长 | `L3-困难` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092617.md](409-果壳中的宇宙/4092617.md) |
 | `4092913` | 莱博维茨的丧钟 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092913.md](409-果壳中的宇宙/4092913.md) |
 | `4092915` | 变化的位面 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092915.md](409-果壳中的宇宙/4092915.md) |
@@ -204,3 +204,4 @@
 | `4092618` | 手可摘星辰 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092618.md](409-果壳中的宇宙/4092618.md) |
 | `4092619` | Q先生 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092619.md](409-果壳中的宇宙/4092619.md) |
 | `4092620` | 欢迎来到瓦尔哈拉 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092620.md](409-果壳中的宇宙/4092620.md) |
+| `4092801` | 纯美的自助 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092801.md](409-果壳中的宇宙/4092801.md) |

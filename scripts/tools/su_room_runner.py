@@ -265,15 +265,18 @@ def pick_blessing_or_curio(
         for txt, cx, cy, _ in card_items:
             buckets2[0 if cx < 1280 else 1].append((txt, cx))
         best_idx = 0
-        best_score = -1
+        best_score = -999
         for idx, pairs in buckets2.items():
             joined = " ".join(p[0] for p in pairs)
             score = sum(1 for kw in prefer_keywords if kw and kw in joined)
+            if "奇物" in title_hit[0] and ("普通八卦" in joined or "八卦" in joined):
+                score -= 100
             if score > best_score and pairs:
                 best_score = score
                 best_idx = idx
         xs = [p[1] for p in buckets2[best_idx]]
         click_x = int(sorted(xs)[len(xs) // 2]) if xs else (960 if best_idx == 0 else 1600)
+        picked_label = " ".join(p[0] for p in buckets2[best_idx])[:36]
     else:
         buckets: dict[int, list[tuple[str, int]]] = {0: [], 1: [], 2: []}
         for txt, cx, cy, _ in card_items:
@@ -284,16 +287,19 @@ def pick_blessing_or_curio(
             else:
                 buckets[2].append((txt, cx))
         best_idx = 1  # center card default
-        best_score = -1
+        best_score = -999
         for idx, pairs in buckets.items():
             joined = " ".join(p[0] for p in pairs)
             score = sum(1 for kw in prefer_keywords if kw and kw in joined)
+            if "奇物" in title_hit[0] and ("普通八卦" in joined or "八卦" in joined):
+                score -= 100
             if score > best_score:
                 best_score = score
                 best_idx = idx
         card_xs = [640, 1280, 1920]
         xs = [p[1] for p in buckets[best_idx]]
         click_x = int(sorted(xs)[len(xs) // 2]) if xs else card_xs[best_idx]
+        picked_label = " ".join(p[0] for p in buckets[best_idx])[:36]
 
     ctx.click(click_x, 620, post_ms=450)
     im2 = ctx.grab_pil()
@@ -305,7 +311,7 @@ def pick_blessing_or_curio(
         ctx.click(2278, 1296, post_ms=700)
     else:
         ctx.click(1280, 1260, post_ms=700)
-    return f"picked_card_{best_idx}(title={title_hit[0]},x={click_x},score={best_score})"
+    return f"picked_card_{best_idx}(title={title_hit[0]},x={click_x},score={best_score},label={picked_label})"
 
 
 def find_bright_portal_dx(im) -> int:

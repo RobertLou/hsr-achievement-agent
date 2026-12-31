@@ -2033,11 +2033,15 @@
     "series": "战意奔涌",
     "series_id": "407",
     "difficulty": "L2-中等",
-    "verified": false,
+    "verified": true,
     "hidden": false,
     "automation": "combat",
     "scripts": [],
-    "bvids": [],
+    "bvids": [
+      "BV1nhsH6ZE2G",
+      "BV1cyWy6sEfy",
+      "BV1L3Wh6zEwe"
+    ],
     "path": "407-战意奔涌/4075707.md"
   },
   {
@@ -2359,13 +2363,15 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "script",
     "scripts": [
       "scripts/tools/su_room_runner.py"
     ],
-    "bvids": [],
+    "bvids": [
+      "BV1Hu411A7j6"
+    ],
     "path": "409-果壳中的宇宙/4092605.md"
   },
   {
@@ -2374,7 +2380,7 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "script",
     "scripts": [
@@ -2404,13 +2410,16 @@
     "series": "果壳中的宇宙",
     "series_id": "409",
     "difficulty": "L3-困难",
-    "verified": false,
+    "verified": true,
     "hidden": true,
     "automation": "script",
     "scripts": [
       "scripts/tools/su_room_runner.py"
     ],
-    "bvids": [],
+    "bvids": [
+      "BV1P94y1p7jQ",
+      "BV1DN411H7mN"
+    ],
     "path": "409-果壳中的宇宙/4092608.md"
   },
   {
@@ -2666,5 +2675,24 @@
     ],
     "bvids": [],
     "path": "409-果壳中的宇宙/4092620.md"
+  },
+  {
+    "id": "4092801",
+    "title": "纯美的自助",
+    "series": "果壳中的宇宙",
+    "series_id": "409",
+    "difficulty": "L4-特殊受限",
+    "verified": false,
+    "hidden": true,
+    "automation": "script",
+    "scripts": [
+      "scripts/tools/su_room_runner.py"
+    ],
+    "bvids": [
+      "BV15H4y1y7yS",
+      "BV1Ke411o7bs",
+      "BV1qw411b7a7"
+    ],
+    "path": "409-果壳中的宇宙/4092801.md"
   }
 ]

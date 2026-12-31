@@ -83,6 +83,7 @@ def main():
     ap.add_argument("--trigger-keywords", default="豪赌,幸福傀儡,怨火灼身,第二阶段,进入二阶段", help="OCR triggers for instant handoff")
     ap.add_argument("--max-seconds", type=float, default=90.0)
     ap.add_argument("--slow-1x", action="store_true", help="Also toggle speed button (2195,70) once on handoff")
+    ap.add_argument("--auto-esc", action="store_true", help="Press Esc before exiting on trigger/timeout to pause real-time CW combat")
     args = ap.parse_args()
 
     nav_ctrl.ensure_can_control()
@@ -131,9 +132,9 @@ def main():
             now = time.perf_counter()
             if now - last_ocr_t >= 1.2:
                 last_ocr_t = now
-                ocr = obs_mod._get_rapid_ocr()
+                ocr = obs_mod._get_ocr()
                 if ocr is not None:
-                    small = np.array(im.resize((1280, 720)))
+                    small = np.ascontiguousarray(np.array(im.resize((1280, 720)))[:, :, ::-1])
                     res, _ = ocr(small)
                     txt = " | ".join(str(r[1]) for r in (res or []))
                     if "挑战结束" in txt or "战斗失败" in txt or "对局结算" in txt:
@@ -156,6 +157,20 @@ def main():
         bgr_end = grabber.grab()
         im_end = Image.fromarray(bgr_end[:, :, ::-1])
         obs_mod.build_composite(im_end, -1.0, 0.0, False, 0.0, obs_mod.DEFAULT_OUT)
+        if args.auto_esc and reason != "BATTLE_ENDED" and not reason.startswith("ACHIEVEMENT_BANNER"):
+            ocr_p = obs_mod._get_ocr()
+            for _ in range(8):
+                nav_ctrl.key_hold("esc", 80)
+                time.sleep(0.18)
+                nav_ctrl.click_at(2480, 65)
+                time.sleep(0.32)
+                if ocr_p is not None:
+                    bchk = grabber.grab()
+                    small_p = np.ascontiguousarray(bchk[:, :, ::-1])
+                    res_p, _ = ocr_p(small_p[::2, ::2])
+                    txt_p = " ".join(str(r[1]) for r in (res_p or []))
+                    if "继续战斗" in txt_p or "战斗暂停" in txt_p or "撤退" in txt_p:
+                        break
 
         print(json.dumps({
             "ok": True,
