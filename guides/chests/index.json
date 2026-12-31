@@ -83,6 +83,23 @@
   },
   {
     "planet": "05-翁法罗斯",
+    "map": "「岁月彼岸」一页永恒",
+    "version": "3.7",
+    "chests_total": 8,
+    "extra_collectibles": [],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py"
+    ],
+    "bvids": [
+      "BV1Mj1WBfENn",
+      "BV1wM1pBjE5t",
+      "BV1sr1pBXEWG"
+    ],
+    "path": "05-翁法罗斯/「岁月彼岸」一页永恒.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
     "map": "「无晖祈堂」黎明云崖",
     "version": "3.3",
     "chests_total": 14,
@@ -123,6 +140,25 @@
   },
   {
     "planet": "05-翁法罗斯",
+    "map": "「灾梦余温」无名泰坦大墓",
+    "version": "3.7",
+    "chests_total": 13,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py"
+    ],
+    "bvids": [
+      "BV1Zc1xBmEnU",
+      "BV1Gg1xBrE92",
+      "BV1Sc2gBxEGq"
+    ],
+    "path": "05-翁法罗斯/「灾梦余温」无名泰坦大墓.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
     "map": "「穹顶关塞」晨昏之眼",
     "version": "3.3",
     "chests_total": 24,
@@ -140,6 +176,46 @@
       "BV1jFJBziE9k"
     ],
     "path": "05-翁法罗斯/「穹顶关塞」晨昏之眼.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「葬忆彼岸」时光归墟",
+    "version": "3.7",
+    "chests_total": 36,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": false,
+    "scripts": [
+      "scripts/nav_ctrl.py"
+    ],
+    "bvids": [
+      "BV1w91sBpEVZ",
+      "BV12J1WBdEUv",
+      "BV1tT2ABMEQw",
+      "BV1Gg1xBrE92"
+    ],
+    "path": "05-翁法罗斯/「葬忆彼岸」时光归墟.md"
+  },
+  {
+    "planet": "05-翁法罗斯",
+    "map": "「辉痕圣林」神悟树庭",
+    "version": "3.6",
+    "chests_total": 23,
+    "extra_collectibles": [
+      "贼灵 x2"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1JCJ9zHE6y",
+      "BV1gvnpznEAk",
+      "BV1z9nnzbE5H"
+    ],
+    "path": "05-翁法罗斯/「辉痕圣林」神悟树庭.md"
   },
   {
     "planet": "05-翁法罗斯",
