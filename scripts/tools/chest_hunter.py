@@ -83,7 +83,29 @@ def save_compact_rgb(im: Image.Image, out_path: pathlib.Path, size: tuple[int, i
     im.resize(size, Image.BILINEAR).save(out_path, quality=72)
 
 
-from ui_coords import parse_chest_counter_tokens as _parse_counter_tokens  # noqa: E402
+from ui_coords import (  # noqa: E402
+    parse_chest_counter_tokens as _parse_counter_tokens,
+    parse_indoor_chest_counter,
+)
+
+
+def _indoor_counter(im: Image.Image, ocr) -> tuple[tuple[int, int] | None, list[str]]:
+    """Indoor 3D maps shift the counter to the left of the standard crop."""
+    def tokens(box: tuple[int, int, int, int]) -> list[str]:
+        x, y, right, bottom = box
+        roi = im.crop((round(x * im.width / 2560), round(y * im.height / 1440),
+                       round(right * im.width / 2560), round(bottom * im.height / 1440)))
+        roi = roi.convert("RGB").resize((right - x, bottom - y), Image.Resampling.LANCZOS)
+        lines, _ = ocr(np.asarray(roi))
+        return [str(t).strip() for _, t, conf in (lines or []) if float(conf) >= 0.75]
+
+    # The right-hand controls distinguish the indoor map from the world HUD.
+    # Never pass text from the stamina display to the fraction parser.
+    header = tokens((16, 10, 747, 259))
+    if "导航" not in header:
+        return None, []
+    controls = tokens((2020, 26, 2540, 207))
+    return parse_indoor_chest_counter(header, controls), header
 
 
 def ocr_map_chest_counter(full_im: Image.Image) -> dict:
@@ -141,6 +163,11 @@ def ocr_map_chest_counter(full_im: Image.Image) -> dict:
                     if p_det is not None or not raw_texts:
                         raw_texts = det_texts
                         parsed = p_det
+
+        if parsed is None:
+            indoor, header = _indoor_counter(full_im, ocr)
+            if indoor is not None:
+                parsed, raw_texts = indoor, header
     except Exception:
         pass
 

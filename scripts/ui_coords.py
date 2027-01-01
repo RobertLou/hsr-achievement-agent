@@ -260,6 +260,19 @@ def text_match_score(observed: str, target: str) -> float:
     return round(ratio, 3)
 
 
+def parse_indoor_chest_counter(header: list[str], controls: list[str]) -> tuple[int, int] | None:
+    """Only accept one explicit fraction in the navigation header of a 3D map."""
+    if "导航" not in header or "返回" not in controls or not any(t.endswith("规则说明") for t in controls):
+        return None
+    fractions = [m for t in header if (m := re.fullmatch(r"(\d{1,3})\s*[/／]\s*(\d{1,3})", t))]
+    if len(fractions) != 1:
+        return None
+    current, total = map(int, fractions[0].groups())
+    if 0 <= current <= total and total > 0:
+        return current, total
+    return None
+
+
 def parse_chest_counter_tokens(raw_texts: list[str]) -> tuple[int, int] | None:
     """Parse (current, total) robustly from RapidOCR output tokens."""
     joined = " ".join(raw_texts)
