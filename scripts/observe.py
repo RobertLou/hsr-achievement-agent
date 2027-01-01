@@ -386,9 +386,19 @@ def detect_achievement_banner(
         except Exception:
             pass
 
+    combat_noise = ("易伤", "幸运", "暴击", "击破", "抵抗", "免疫", "冻结", "灼烧", "触电", "裂伤", "风化", "纠缠", "禁锢", "伤害")
+    is_combat_noise = bool(text) and any(n in text for n in combat_noise) and not has_keyword
+
     detected = bool(
         has_keyword
-        or (badge_score >= 0.085 and badge_contrast >= 0.06 and pill_ok and bool(text) and len(text) >= 2)
+        or (
+            not is_combat_noise
+            and badge_score >= 0.14
+            and badge_contrast >= 0.10
+            and pill_ok
+            and bool(text)
+            and len(text) >= 3
+        )
     )
 
     saved_path = None

@@ -66,14 +66,18 @@ def estimate_boss_hp_ratio(bgr: np.ndarray) -> float:
 
 
 def is_auto_battle_on(bgr: np.ndarray) -> bool:
-    """Check top-right Auto-battle toggle button ~(2305, 70) golden/bright active state."""
-    patch = bgr[48:92, 2280:2330]
-    # When active, the circular arrow icon glows bright warm gold/white
+    """Check top-right Auto-battle toggle button (normal ~2305,70; CW ∞ button ~2338,65) golden active state."""
+    h, w = bgr.shape[:2]
+    sx, sy = w / 2560.0, h / 1440.0
+    y1, y2 = int(38 * sy), int(98 * sy)
+    x1, x2 = int(2285 * sx), int(2395 * sx)
+    patch = bgr[y1:y2, x1:x2]
+    # When active, the auto-battle icon/frame glows bright warm gold/amber
     b = patch[:, :, 0].astype(np.float32)
     g = patch[:, :, 1].astype(np.float32)
     r = patch[:, :, 2].astype(np.float32)
-    warm_bright = ((r > 180) & (g > 155) & (r - b > 30)).mean()
-    return warm_bright > 0.08
+    warm_bright = ((r > 175) & (g > 140) & ((r - b) > 35)).mean()
+    return bool(warm_bright > 0.05)
 
 
 def main():

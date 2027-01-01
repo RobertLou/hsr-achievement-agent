@@ -346,35 +346,35 @@ def drag_mouse(x1: int, y1: int, x2: int, y2: int, dur_ms: int = 500, ref_coords
         ix2, iy2 = ui_coords.ref_to_screen(x2, y2, rect)
     else:
         ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
-    sw, sh = get_screen_size()
-    def _abs_move(px: int, py: int):
-        ax = int(round(px * 65535.0 / max(1, sw - 1)))
-        ay = int(round(py * 65535.0 / max(1, sh - 1)))
-        user32.SetCursorPos(px, py)
-        user32.mouse_event(MOUSEEVENTF_MOVE | 0x8000, ax, ay, 0, 0)
-    _abs_move(ix1, iy1)
+    user32.SetCursorPos(ix1, iy1)
+    time.sleep(0.03)
+    user32.mouse_event(MOUSEEVENTF_MOVE, 1, 0, 0, 0)
+    time.sleep(0.03)
+    user32.SetCursorPos(ix1, iy1)
     time.sleep(0.10)
-    ax1 = int(round(ix1 * 65535.0 / max(1, sw - 1)))
-    ay1 = int(round(iy1 * 65535.0 / max(1, sh - 1)))
-    user32.mouse_event(MOUSEEVENTF_LEFTDOWN | 0x8000, ax1, ay1, 0, 0)
+    user32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
     try:
         if ix1 == ix2 and iy1 == iy2:
             time.sleep(max(0.05, dur_ms / 1000.0))
         else:
-            time.sleep(0.12)
+            time.sleep(0.08)
             steps = max(20, dur_ms // 16)
-            sleep_s = max(0.015, (dur_ms / 1000.0) / steps)
+            sleep_s = max(0.012, (dur_ms / 1000.0) / steps)
+            prev_x, prev_y = ix1, iy1
             for i in range(1, steps + 1):
                 ui_coords.check_kill_switch(check_corner=False)
                 x = int(round(ix1 + (ix2 - ix1) * i / steps))
                 y = int(round(iy1 + (iy2 - iy1) * i / steps))
-                _abs_move(x, y)
+                dx, dy = x - prev_x, y - prev_y
+                if dx != 0 or dy != 0:
+                    user32.mouse_event(MOUSEEVENTF_MOVE, dx, dy, 0, 0)
+                user32.SetCursorPos(x, y)
+                prev_x, prev_y = x, y
                 time.sleep(sleep_s)
+            user32.SetCursorPos(ix2, iy2)
             time.sleep(0.12)
     finally:
-        ax2 = int(round(ix2 * 65535.0 / max(1, sw - 1)))
-        ay2 = int(round(iy2 * 65535.0 / max(1, sh - 1)))
-        user32.mouse_event(MOUSEEVENTF_LEFTUP | 0x8000, ax2, ay2, 0, 0)
+        user32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
 
 
 def scroll_wheel(delta: int):

@@ -2,7 +2,7 @@
 
 本目录采用 **「按星铁官方成就大类分文件夹 + 一成就一 Markdown 卡片 + 难度分级 + 实机验证状态 + 脚本直链」** 结构，完全无状态（不含个人账号完成勾选），方便 AI 按成就 ID 精准读取与社区多人零冲突共建。
 
-- **实机验证覆盖**：✅ 实机验证通关 **127** 条 / 🟡 仅视频核对·待实机验证 **30** 条（共 **157** 条，其中 **76** 条已挂载自动化脚本）
+- **实机验证覆盖**：✅ 实机验证通关 **129** 条 / 🟡 仅视频核对·待实机验证 **28** 条（共 **157** 条，其中 **76** 条已挂载自动化脚本）
 
 ## 难度分级标准
 
@@ -19,9 +19,9 @@
 | --- | :---: | :---: | --- | :---: |
 | `404-众秘探奇/` | **31** | ✅ 26 / 🟡 5 | [_overview.md](404-众秘探奇/_overview.md) | 4 / 17 / 9 / 1 |
 | `405-与你同行的回忆/` | **66** | ✅ 56 / 🟡 10 | — | 35 / 18 / 6 / 7 |
-| `407-战意奔涌/` | **26** | ✅ 22 / 🟡 4 | [_overview.md](407-战意奔涌/_overview.md) | 8 / 14 / 2 / 2 |
+| `407-战意奔涌/` | **26** | ✅ 23 / 🟡 3 | [_overview.md](407-战意奔涌/_overview.md) | 8 / 14 / 2 / 2 |
 | `408-瞬息欢愉/` | **4** | ✅ 3 / 🟡 1 | — | 1 / 1 / 0 / 2 |
-| `409-果壳中的宇宙/` | **30** | ✅ 20 / 🟡 10 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 5 |
+| `409-果壳中的宇宙/` | **30** | ✅ 21 / 🟡 9 | [_overview.md](409-果壳中的宇宙/_overview.md) | 0 / 7 / 18 / 5 |
 
 > 机器可读全量索引见 [index.json](index.json)；新增/修改卡片后请运行 `python scripts/validate_guides.py --rebuild-index` 自动校验并同步索引与本页（新卡片模板见 [templates/guide-card.md](../../templates/guide-card.md)）。
 
@@ -148,7 +148,7 @@
 | `4075803` | 抢麦大赛 | `L1-简单` | ✅ 已验证 | 公开 | `combat` | — | [4075803.md](407-战意奔涌/4075803.md) |
 | `4073005` | 对、对、对、对不起 | `L2-中等` | ✅ 已验证 | 🔒 | `combat` | — | [4073005.md](407-战意奔涌/4073005.md) |
 | `4073008` | 存在朝向死亡 | `L2-中等` | ✅ 已验证 | 公开 | `combat` | — | [4073008.md](407-战意奔涌/4073008.md) |
-| `4073012` | All my people, all my people… | `L2-中等` | 🟡 待实机 | 公开 | `combat` | [`cw_reroll_hunt.py`](../../scripts/tasks/cw_reroll_hunt.py) / [`cw_boss_guard.py`](../../scripts/tasks/cw_boss_guard.py) / [`cw_reroll.ps1`](../../scripts/tasks/cw_reroll.ps1) | [4073012.md](407-战意奔涌/4073012.md) |
+| `4073012` | All my people, all my people… | `L2-中等` | ✅ 已验证 | 公开 | `combat` | [`cw_reroll_hunt.py`](../../scripts/tasks/cw_reroll_hunt.py) / [`cw_boss_guard.py`](../../scripts/tasks/cw_boss_guard.py) / [`cw_reroll.ps1`](../../scripts/tasks/cw_reroll.ps1) | [4073012.md](407-战意奔涌/4073012.md) |
 | `4073402` | 忽冷忽热 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) / [`jq_loop.py`](../../scripts/tasks/jq_loop.py) | [4073402.md](407-战意奔涌/4073402.md) |
 | `4073407` | 就是地道！ | `L2-中等` | ✅ 已验证 | 公开 | `script` | [`tea_battle_once.py`](../../scripts/tasks/tea_battle_once.py) / [`tea_loop.ps1`](../../scripts/tasks/tea_loop.ps1) | [4073407.md](407-战意奔涌/4073407.md) |
 | `4073504` | 青丘行军 | `L2-中等` | ✅ 已验证 | 🔒 | `script` | [`support_hunter.py`](../../scripts/tools/support_hunter.py) / [`jq_loop.py`](../../scripts/tasks/jq_loop.py) | [4073504.md](407-战意奔涌/4073504.md) |
@@ -203,7 +203,7 @@
 | `4092924` | 黑塔的宝藏 | `L3-困难` | ✅ 已验证 | 公开 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092924.md](409-果壳中的宇宙/4092924.md) |
 | `4092934` | 古旧空间的钥匙 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092934.md](409-果壳中的宇宙/4092934.md) |
 | `4092935` | 诅咒之王 | `L3-困难` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092935.md](409-果壳中的宇宙/4092935.md) |
-| `4092603` | 心房客 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092603.md](409-果壳中的宇宙/4092603.md) |
+| `4092603` | 心房客 | `L4-特殊受限` | ✅ 已验证 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092603.md](409-果壳中的宇宙/4092603.md) |
 | `4092618` | 手可摘星辰 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092618.md](409-果壳中的宇宙/4092618.md) |
 | `4092619` | Q先生 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092619.md](409-果壳中的宇宙/4092619.md) |
 | `4092620` | 欢迎来到瓦尔哈拉 | `L4-特殊受限` | 🟡 待实机 | 🔒 | `script` | [`su_room_runner.py`](../../scripts/tools/su_room_runner.py) | [4092620.md](409-果壳中的宇宙/4092620.md) |
