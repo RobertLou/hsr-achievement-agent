@@ -260,6 +260,29 @@
   },
   {
     "planet": "06-二相乐园",
+    "map": "千星城 · 中心城区",
+    "version": "4.5",
+    "chests_total": 28,
+    "extra_collectibles": [
+      "「战狸品」 x3",
+      "浮脂溯源",
+      "二次元 JUMP！",
+      "乐园变奏"
+    ],
+    "verified": false,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1d7896sE9c",
+      "BV1ZE8d6aEvf",
+      "BV1AP896NESs"
+    ],
+    "path": "06-二相乐园/千星城中心城区.md"
+  },
+  {
+    "planet": "06-二相乐园",
     "map": "千星城 · 异容所",
     "version": "4.8",
     "chests_total": 23,
@@ -278,5 +301,25 @@
       "BV1K1UXzAEXA"
     ],
     "path": "06-二相乐园/异容所.md"
+  },
+  {
+    "planet": "06-二相乐园",
+    "map": "千星城 · 空声院",
+    "version": "4.5",
+    "chests_total": 2,
+    "extra_collectibles": [
+      "浮脂记事"
+    ],
+    "verified": true,
+    "scripts": [
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
+    ],
+    "bvids": [
+      "BV1rctj69Ef2",
+      "BV1hrtf64EWy",
+      "BV1d7896sE9c"
+    ],
+    "path": "06-二相乐园/空声院.md"
   }
 ]
