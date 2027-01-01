@@ -185,14 +185,20 @@
     "extra_collectibles": [
       "贼灵 x2"
     ],
-    "verified": false,
+    "verified": true,
     "scripts": [
-      "scripts/nav_ctrl.py"
+      "scripts/nav_ctrl.py",
+      "scripts/observe.py",
+      "scripts/tools/teleport.py",
+      "scripts/tools/chest_hunter.py"
     ],
     "bvids": [
       "BV1w91sBpEVZ",
       "BV12J1WBdEUv",
       "BV1tT2ABMEQw",
+      "BV1Yt1sBgEsd",
+      "BV1Gq1bBSEvw",
+      "BV1m61sBwEmp",
       "BV1Gg1xBrE92"
     ],
     "path": "05-翁法罗斯/「葬忆彼岸」时光归墟.md"

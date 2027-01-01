@@ -253,6 +253,46 @@
     "path": "404-众秘探奇/4044616.md"
   },
   {
+    "id": "4044703",
+    "title": "虫鸣秘闻：洞穴寓言",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": true,
+    "automation": "nav",
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/observe.py"
+    ],
+    "bvids": [
+      "BV11yCcBWEWa",
+      "BV1tT2ABMEQw",
+      "BV14P2gBWEqd"
+    ],
+    "path": "404-众秘探奇/4044703.md"
+  },
+  {
+    "id": "4044709",
+    "title": "诡计、时光和种子",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L2-中等",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/observe.py"
+    ],
+    "bvids": [
+      "BV1d21WBMENs",
+      "BV1tM2ABqEfQ",
+      "BV1432ABvEnq"
+    ],
+    "path": "404-众秘探奇/4044709.md"
+  },
+  {
     "id": "4045712",
     "title": "乐园变奏：青蛙王子",
     "series": "众秘探奇",
@@ -513,6 +553,26 @@
       "BV1kuCkzEEj6"
     ],
     "path": "404-众秘探奇/4045719.md"
+  },
+  {
+    "id": "4044707",
+    "title": "火之墓志铭",
+    "series": "众秘探奇",
+    "series_id": "404",
+    "difficulty": "L4-特殊受限",
+    "verified": true,
+    "hidden": false,
+    "automation": "nav",
+    "scripts": [
+      "scripts/nav_ctrl.py",
+      "scripts/observe.py"
+    ],
+    "bvids": [
+      "BV1qn1pBTEuB",
+      "BV1pc18BPEDi",
+      "BV1UK2cBcEjF"
+    ],
+    "path": "404-众秘探奇/4044707.md"
   },
   {
     "id": "4052911",
