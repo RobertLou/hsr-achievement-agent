@@ -48,6 +48,10 @@
 | 水下 2D JUMP 拆开 `d` 和 `space` 导致水平失速，且单帧易将镜头滚动误判为移动砖墙 | `key_hold` 每次敲 `space` 前先松开 `d`；静态单帧无时间维度 | 使用 `tools/jump2d_step.py` 的 `down:d`/`up:d` 或 `nav_ctrl.py hold_pulse:` 持续按住方向键 + 间歇 `space`；疑似移动障碍或实机起跳轨迹先拍 8 帧连拍条再决策 |
 | 2D JUMP 弓箭形态/视窗操作/实时 Boss 房频繁失误或漏收出口像素宝箱 | 弓箭形态 `射箭` 为右键（左键=`跳跃`）；`视窗操作` 需平滑拖拽而非单击；实时 Boss 2s 周期攻击在 LLM 思考间隙击杀角色；像素宝箱站在箱顶不触发 `[F]` | ① 弓箭形态固定用 `click:1280,720,right` 射箭、`Space` 跳跃、`drag:` 拖视窗；② 遇实时攻击用 `key:m,100` 暂停读图，恢复时务必先 `key:m,100 sleep:200` 防动画吞首键；③ 像素宝箱需站在箱体**同层紧邻侧（低一格台阶）**确认出现 `[F] 普通/丰厚战利品` 再按 `F`（若与传送点重叠，先滚轮下滚选中战利品）；④ 进任何 2D 关第一时间按 `M` 查 `探索进度%`，已 `100%` 立刻退出止损 |
 | 大尺寸 3D 四面旋转 2D 投影（`二次元 ROTATE`）与 60fps 强反应射击反复翻车 | 4 面 90° 投影压扁深度轴缺乏全局 3D 地图；GDI 16–17 FPS + 爆炸烟雾在 3s 短波次存在纯反应天花板 | **明确能力边界**：单面横版 2D 用 `jump2d_step.py`；复杂 `ROTATE` 或全 15 关零漏靶纯反应关卡若连续 2 棒核心进度无增长，立即 2-Strike 熔断汇报，严禁盲磕 |
+| `teleport.py --quest-goto` 误将界域锚点当玩家箭头，或误点右侧「星轨航图」子域面板的金色 `◀` 行指示箭头弹出子域列表 | 蓝青掩码同时命中实心玩家箭头与空心界域锚点；固定宽度排除线无法适应不同内容宽度（展开 `≈866@720p` / 收起 `≈949@720p`），容易漏排指示箭头或误杀边缘真金菱 | ① `detect_player_marker` 用中心 ~50% 区域饱和度中位数（`S>=175`）区分实心箭头与空心锚点，并清零 `minimap_box` 区域避免 HUD 帧小地图箭头干扰；② `_detect_submap_panel_left()` 逐帧动态检测右侧子域面板左边缘（选中深色横条 + 右侧浅色背景校验），仅在检测到面板时清零面板区域 |
+| `ensure_map_open` 头部 OCR 假阳性（HUD 帧误判已开图）或抢在开图动画完成前误抛 `ERR:CANNOT_OPEN_MAP` | 仅靠左上/右上 OCR 文本判断未校验大地图画布特征；且末次按键后单次校验帧与开图动画存在竞争 | 成功返回前通过 `_map_canvas_open()` 复核底部缩放滑条与右下圆形按钮（高亮度低饱和特征）或楼层选择器（`星轨航图` 视图跳过）；最终校验连抓两帧（间隔 `0.8s`），任一帧通过即算开图成功 |
+| `quest-goto` 点击金菱后单次读面板误判 `PANEL_NOT_QUEST`，或点击画布边缘金菱后按 `Esc` 误关整张地图 | 子域列表切换为任务详情卡动画耗时常超过 `550ms`；且边缘金菱首次点击仅「选中并重居中视图」不会弹出任务卡，此时按 `Esc` 会直接关闭大地图 | `_poll_quest_panel()` 轮询右面板 `≤2.5s`（`0.5s` 步进），出现 `前往` 即用；轮询超时先在当前帧重检金菱，若已位移（`>40` 参考 px）则重点击新位置再轮询，仅当无候选时按 `Esc` 换下一候选（总点击 `≤4` 次防死循环） |
+| 重复传送到角色当前所站锚点时无新加载画面，误报 `LANDING_NOT_CONFIRMED` | 已在目标点附近时角色位移极小且加载窗口直接过期 | 新增 `_in_place_confirmed()` 与 `hud_minimap_motion_px()`：落地窗口超时后若大地图玩家标记或 HUD 小地图相位相关位移 `<5 px`，视为 `OK_IN_PLACE` 成功 |
 
 ---
 
@@ -92,3 +96,7 @@
 | `key:m`（发送 Xbox `View` 键 `bit 6`）无法打开导航地图 | Android 端 `Vendor_045e_Product_02fd.kl` 对 `View` (`bit 6`) 的映射与预期不一致或未稳定触发游戏内导航 | Android 后端开导航地图优先直接 `tap 92 101`（点击手柄模式小地图中心），实测 100% 打开且不会退出手柄模式 |
 | 贴近地图紫色光带（空气墙）时 `turn_to:` 连续读到同一角度，右摇杆看似失灵 | 贴紧边界空气墙时引擎会短暂吞掉或锁定镜头转向输入 | 先用左摇杆后退（`ly=+32000`）脱离空气墙，再执行 `turn_to:` 即可恢复正常转向响应 |
 
+| 小地图裁剪框在 Android 与 PC 端两套标准差 1px，导致路径规划目标整体偏移 | `minimap_planner.crop_minimap_rgb` 早期按 2560×1440 固定比例裁剪（Android 下得 `(14,21,174,181)`），而 `observe._scaled_roi` 按 Android 手柄布局给 `(14,22,174,182)` | 统一走 `minimap_planner.minimap_roi()`（复用 `observe._scaled_roi`），并新增 `screen_px_to_normalized()` 做像素→归一化换算；PC 端 `1440p`/`1080p`/`2560×1440` 裁剪框与旧公式逐字节一致 |
+| `teleport.py` 原先仅支持 Win32 截图/输入，无法在 `android_scrcpy` 后端复用多楼层锚点传送 | 输入与截图逻辑直接耦合在 `TeleportRunner` 中，且模块顶层直接导入 Win32 依赖 | 抽出 `TeleportBackend` 抽象层（`Win32TeleportBackend` 懒加载 Win32 依赖并保留前台窗口锁，`AndroidTeleportBackend` 适配虚拟屏 `1280×720` 与手柄/点击输入），新增 `detect_current_floor()`、`detect_player_marker()` 与 `teleport_to_nearest_anchor(backend=..., floor=...)`（`--nearest-anchor` / `--backend`） |
+| 小地图相机视野锥单帧读数在转向中被遮挡跳变（如 `182°→31°→184°`），导致闭环转向反复打转 | 视野锥被建筑/图标局部遮挡时，单帧峰值搜索会被带偏 | 新增 `observe.stable_minimap_camera(read_once, tries=3, tol_deg=15)`：仅当连续两帧读数差 `≤15°` 才采纳；`nav_ctrl.turn_to_heading` 改用双帧一致读数（`_stable_camera_read`），拿不到稳定对则回退玩家箭头 `chevron` 并在返回结果中标注 `src` |
+| `android_scrcpy` 后端右摇杆 `rx` 转向表现随操控模式不同 | 手柄模式下 UHID 右摇杆 `rx` 可正常转动镜头，而触屏模式下 `rx` 未进入相机通道 | 使用 `calibration.android.json` 的 `steer_mode` / `left_stick_deg_per_sec` 在触屏或右摇杆失效时回退左摇杆横推（`lx<0` 逆时针、`lx>0` 顺时针），手柄模式可继续用 `right_stick` |

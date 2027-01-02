@@ -63,13 +63,270 @@ for _p in (SCRIPTS_DIR, TOOLS_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import nav_ctrl
 import observe as obs_mod
-from win_capture import FastScreenGrabber, get_foreground_title, is_hsr_foreground
+
+from ui_coords import (  # noqa: E402
+    has_ordinal_conflict as _has_ordinal_conflict,
+    norm_text,
+    text_match_score,
+)
 
 CACHE_PATH = os.path.join(ROOT_DIR, "cache", "teleport_cache.json")
 ANCHOR_TPL_PATH = os.path.join(ROOT_DIR, "assets", "templates", "anchor_tpl.png")
 DEBUG_IMG_PATH = os.path.join(ROOT_DIR, "cache", "observe", "teleport_debug.jpg")
+
+#: Position change (minimap px) below which a teleport is considered to have
+#: resolved in place (repeat quest-goto to the anchor the player
+#: already stands on moves the character <5 px and the landing window expires).
+IN_PLACE_MOVED_PX = 5.0
+
+
+def hud_minimap_motion_px(im_a: Image.Image, im_b: Image.Image) -> float | None:
+    """Phase-correlate the HUD minimap between two frames (pure, no disk cache).
+
+    Mirrors ``observe.compute_minimap_motion``'s preprocessing (same minimap
+    ROI, 160x160 crop, high-pass filter) but compares two explicit frames so a
+    teleport can be bracketed.  Returns the moved distance in minimap px, or
+    None when the minimap is unreadable in either frame or the correlation is
+    too weak (camera rotated / scene changed).  Never raises.
+    """
+    try:
+        _, iou_a = obs_mod.detect_minimap_heading(im_a)
+        _, iou_b = obs_mod.detect_minimap_heading(im_b)
+        if iou_a < 0.45 or iou_b < 0.45:
+            return None
+        crops = []
+        for im in (im_a, im_b):
+            mx1, my1, mx2, my2 = obs_mod._scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+            g = np.array(
+                im.crop((mx1, my1, mx2, my2)).resize((160, 160), Image.BILINEAR).convert("L"),
+                dtype=np.float32,
+            )
+            crops.append(g - cv2.GaussianBlur(g, (0, 0), 5.0))
+        (dx, dy), response = cv2.phaseCorrelate(crops[0], crops[1])
+        if response < 0.12:
+            return None
+        return float(math.hypot(dx, dy))
+    except Exception:
+        return None
+
+# ---------------------------------------------------------------------------
+# Backend adapters (capture + input)
+#
+# The teleport logic itself (OCR, anchor detection, floor handling) is shared;
+# only screen capture and input differ per backend.  Reference coordinates in
+# this file are always expressed in the 2560x1440 PC space and scaled to the
+# physical screen through `TeleportRunner.px()/py()`.
+# ---------------------------------------------------------------------------
+#: Reference resolution that all hard-coded ROIs in this file are authored for.
+REFERENCE_W = 2560
+REFERENCE_H = 1440
+
+
+class TeleportBackend:
+    """Capture + input adapter for the teleport runner.
+
+    Subclasses provide screen capture and input injection; the coordinate space
+    is always the 2560x1440 reference space (see `TeleportRunner.px()/py()`).
+    """
+
+    name = "base"
+
+    def screen_size(self) -> tuple[int, int]:
+        """Physical screen size in pixels (w, h)."""
+        raise NotImplementedError
+
+    def grab_pil(self) -> Image.Image:
+        """Capture the current screen as a PIL RGB image."""
+        raise NotImplementedError
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        """Left-click at physical screen pixel (x, y)."""
+        raise NotImplementedError
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        """Drag from (x1, y1) to (x2, y2) in physical screen pixels."""
+        raise NotImplementedError
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        """Press a key combo (win32 only; Android maps the few combos it needs)."""
+        raise NotImplementedError
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        """Scroll the wheel at physical screen pixel (x, y)."""
+        raise NotImplementedError
+
+    def open_map(self) -> None:
+        """Open the in-game map."""
+        raise NotImplementedError
+
+    def ensure_safe(self) -> None:
+        """Hook for backend-specific safety checks (foreground lock on Windows)."""
+        return None
+
+    def close(self) -> None:
+        return None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
+class Win32TeleportBackend(TeleportBackend):
+    """Windows backend: GDI BitBlt capture + Win32 mouse/keyboard via nav_ctrl.
+
+    Behaviour is byte-for-byte the historical one; this class only factors the
+    existing calls behind the `TeleportBackend` interface.
+    """
+
+    name = "win32"
+
+    def __init__(self):
+        # Imported lazily so this module stays importable on non-Windows hosts
+        # (the Android backend and the unit tests need that).
+        import nav_ctrl
+        from win_capture import FastScreenGrabber
+
+        self.nav_ctrl = nav_ctrl
+        self.grabber = FastScreenGrabber()
+        self.sw, self.sh = self.grabber.w, self.grabber.h
+
+    def screen_size(self) -> tuple[int, int]:
+        return self.sw, self.sh
+
+    def grab_pil(self) -> Image.Image:
+        from win_capture import is_hsr_foreground
+        from win_capture import get_foreground_title
+
+        if not is_hsr_foreground():
+            raise self.nav_ctrl.NavError(f"ERR:NOT_FOREGROUND:{get_foreground_title()}")
+        bgr = self.grabber.grab()
+        return Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        self.nav_ctrl.click_at(self.grabber.x + x, self.grabber.y + y, btn="left", hold_ms=65, ref_coords=False)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        self.nav_ctrl.drag_mouse(
+            self.grabber.x + x1, self.grabber.y + y1, self.grabber.x + x2, self.grabber.y + y2,
+            dur_ms=dur_ms, ref_coords=False,
+        )
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        self.nav_ctrl.key_hold(combo, hold_ms)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        self.nav_ctrl.move_to(self.grabber.x + x, self.grabber.y + y, ref_coords=False)
+        time.sleep(0.05)
+        for _ in range(max(1, repeats)):
+            # Re-check the foreground lock before every wheel tick (as before).
+            self.ensure_safe()
+            self.nav_ctrl.scroll_wheel(int(delta))
+            time.sleep(gap_ms / 1000.0)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def open_map(self) -> None:
+        self.nav_ctrl.key_hold("m", 80)
+        time.sleep(0.95)
+
+    def ensure_safe(self) -> None:
+        self.nav_ctrl.ensure_can_control()
+
+    def close(self) -> None:
+        if getattr(self, "grabber", None):
+            self.grabber.close()
+            self.grabber = None
+
+
+class AndroidTeleportBackend(TeleportBackend):
+    """Android `android_scrcpy` backend: virtual display capture + UHID/adb input.
+
+    Notes:
+      * The virtual display is 1280x720, so the 2560x1440 reference ROIs used by
+        this file are scaled by 0.5 through `TeleportRunner.px()/py()`.
+      * The in-game map is opened by tapping the minimap centre (92, 101) in
+        gamepad mode - verified to open the map 100% of the time.
+      * There is no mouse wheel, so list scrolling uses swipes.
+    """
+
+    name = "android_scrcpy"
+
+    #: Minimap centre in the 1280x720 virtual display (taps here open the map).
+    MINIMAP_CENTER = (92, 101)
+
+    def __init__(self, and_b=None):
+        if and_b is None:
+            from backends import android_scrcpy as and_b  # type: ignore[no-redef]
+        self.and_b = and_b
+        self.sw, self.sh = 1280, 720
+
+    def screen_size(self) -> tuple[int, int]:
+        return self.sw, self.sh
+
+    def grab_pil(self) -> Image.Image:
+        return self.and_b.capture_pil_image()
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        self.and_b.tap(int(x), int(y))
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        self.and_b.swipe(int(x1), int(y1), int(x2), int(y2), int(dur_ms))
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        # Only the combos this file needs are supported on Android:
+        #   m   -> open the map (tapping the minimap centre)
+        #   esc -> gamepad B (back / close the panel)
+        combo = (combo or "").lower()
+        if combo == "m":
+            self.and_b.tap(*self.MINIMAP_CENTER)
+        elif combo in ("esc", "escape"):
+            self.and_b.pad_btn("b", hold_ms)
+        else:
+            raise NotImplementedError(f"android_scrcpy backend does not support key combo {combo!r}")
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        # No mouse wheel on a touch device: emulate a scroll with a vertical swipe.
+        dy = -140 if delta > 0 else 140
+        for _ in range(max(1, repeats)):
+            self.and_b.swipe(int(x), int(y - dy // 2), int(x), int(y + dy // 2), 320)
+            time.sleep(gap_ms / 1000.0)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def open_map(self) -> None:
+        self.and_b.tap(*self.MINIMAP_CENTER)
+        time.sleep(0.95)
+
+    def close(self) -> None:
+        try:
+            self.and_b.pad_reset()
+        except Exception:
+            pass
+
+
+def make_backend(name: str = "win32", and_b=None) -> TeleportBackend:
+    """Factory: build the capture/input adapter for the requested backend."""
+    key = (name or "win32").strip().lower()
+    if key == "win32":
+        return Win32TeleportBackend()
+    if key == "android_scrcpy":
+        return AndroidTeleportBackend(and_b)
+    raise ValueError(f"unknown teleport backend: {name!r}")
 
 # Common planet aliases -> canonical substrings seen in Star Rail Map ("星轨航图")
 PLANET_ALIASES: dict[str, list[str]] = {
@@ -88,12 +345,6 @@ PLANET_ALIASES: dict[str, list[str]] = {
     "星穹列车": ["星穹列车", "观景车厢", "派对车厢"],
     "列车": ["星穹列车"],
 }
-
-from ui_coords import (  # noqa: E402
-    has_ordinal_conflict as _has_ordinal_conflict,
-    norm_text,
-    text_match_score,
-)
 
 
 def planet_keywords(planet: str) -> list[str]:
@@ -126,20 +377,94 @@ def cache_key(planet: str | None, submap: str | None, anchor: str) -> str:
     return f"{norm_text(planet or '')}|{norm_text(submap or '')}|{norm_text(anchor)}"
 
 
-class TeleportRunner:
-    """Universal OCR + visual-anchor verified map teleporter."""
+_CN_FLOOR_NUM = {
+    "一": "1", "二": "2", "两": "2", "三": "3", "四": "4",
+    "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "十": "10",
+}
+_FLOOR_RE = re.compile(r"(B\s*\d+|-\s*\d+|[一二三四五六七八九十]+|\d+)\s*层")
 
-    def __init__(self, verbose: bool = False, offline_bgr: np.ndarray | None = None):
+
+def parse_floor_from_texts(texts: list[str] | None) -> str | None:
+    """Parse a canonical floor label (``"2层"`` / ``"-1层"``) from OCR texts.
+
+    Returns ``None`` when no reliable floor token is present (``target_floor: null``).
+
+    Ambiguity guard: location titles concatenate name and floor with a dash
+    (``纷争荒墟-1层`` = floor 1), while basement floors use a bare dash/``B``
+    (``-1层``).  A dash is only trusted as the basement marker when the character
+    in front of it is NOT CJK — otherwise it is a name separator.
+    """
+    for t in texts or []:
+        if not t:
+            continue
+        for m in _FLOOR_RE.finditer(t):
+            tok = re.sub(r"\s+", "", m.group(1))
+            basement = False
+            if tok.startswith("B"):
+                basement = True
+                tok = tok[1:]
+            elif tok.startswith("-"):
+                dash_idx = m.start(1)
+                prev = t[dash_idx - 1] if dash_idx > 0 else ""
+                if not ("\u4e00" <= prev <= "\u9fff"):
+                    basement = True
+                # else: name separator (纷争荒墟-1层) — drop the dash either way.
+                tok = tok[1:]
+            elif t[: m.start(1)].endswith("-"):
+                dash_idx = m.start(1) - 1
+                prev = t[dash_idx - 1] if dash_idx > 0 else ""
+                if not ("\u4e00" <= prev <= "\u9fff"):
+                    basement = True
+            tok = _CN_FLOOR_NUM.get(tok, tok)
+            if not tok.isdigit():
+                continue
+            return ("-" if basement else "") + f"{int(tok)}层"
+    return None
+
+
+def floors_differ(a: str | None, b: str | None) -> bool:
+    """True only when BOTH floors parsed and their canonical labels differ."""
+    if not a or not b:
+        return False
+    na, nb = parse_floor_from_texts([a]), parse_floor_from_texts([b])
+    if na is None or nb is None:
+        return False
+    return na != nb
+
+
+class TeleportRunner:
+    """Universal OCR + visual-anchor verified map teleporter.
+
+    The backend (screen capture + input) is pluggable via `backend=`:
+      * ``win32``          - default, unchanged historical behaviour.
+      * ``android_scrcpy`` - virtual display capture + adb/UHID input.
+    """
+
+    def __init__(
+        self,
+        verbose: bool = False,
+        offline_bgr: np.ndarray | None = None,
+        backend: str = "win32",
+        io: TeleportBackend | None = None,
+    ):
         self.verbose = verbose
         self.offline_bgr = offline_bgr
+        self.backend_name = backend
         if offline_bgr is not None:
+            # Offline replay mode: no input at all, only the canned frame.
+            self.io = None
             self.grabber = None
             self.sh, self.sw = offline_bgr.shape[:2]
         else:
-            self.grabber = FastScreenGrabber()
-            self.sw, self.sh = self.grabber.w, self.grabber.h
-        self.sx = self.sw / 2560.0
-        self.sy = self.sh / 1440.0
+            self.io = io if io is not None else make_backend(backend)
+            self.sw, self.sh = self.io.screen_size()
+            self.grabber = getattr(self.io, "grabber", None)
+        self.sx = self.sw / float(REFERENCE_W)
+        self.sy = self.sh / float(REFERENCE_H)
+        # OCR tuning: the Android virtual display is half the reference resolution,
+        # so glyphs are smaller -> up-sample before OCR and relax the conf floor.
+        self.ocr_zoom = 2.0 if self.sx < 0.75 else 1.0
+        self.ocr_min_conf = 0.30 if self.ocr_zoom != 1.0 else 0.40
         self.logs: list[str] = []
         self._anchor_tpl: np.ndarray | None = None
         if os.path.exists(ANCHOR_TPL_PATH):
@@ -171,7 +496,12 @@ class TeleportRunner:
         return out_path
 
     def close(self):
-        if self.grabber:
+        if self.io is not None:
+            # The backend owns its own grabber (win32) - do not close it twice.
+            self.io.close()
+            self.io = None
+            self.grabber = None
+        elif self.grabber:
             self.grabber.close()
             self.grabber = None
 
@@ -202,24 +532,27 @@ class TeleportRunner:
     # --- Safe Capture & Input Wrappers ---
 
     def ensure_safe(self):
-        nav_ctrl.ensure_can_control()
+        if self.io is not None:
+            self.io.ensure_safe()
 
     def grab_bgr(self) -> np.ndarray:
         if self.offline_bgr is not None:
             return self.offline_bgr.copy()
-        if not is_hsr_foreground():
-            raise nav_ctrl.NavError(f"ERR:NOT_FOREGROUND:{get_foreground_title()}")
-        return self.grabber.grab()
+        if self.io is None:
+            raise RuntimeError("ERR:NO_BACKEND")
+        pil = self.io.grab_pil()
+        return cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
 
     def grab_pil(self) -> Image.Image:
-        bgr = self.grab_bgr()
-        return Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        if self.offline_bgr is not None:
+            return Image.fromarray(cv2.cvtColor(self.offline_bgr.copy(), cv2.COLOR_BGR2RGB))
+        if self.io is None:
+            raise RuntimeError("ERR:NO_BACKEND")
+        return self.io.grab_pil()
 
     def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350):
         self.ensure_safe()
-        nav_ctrl.key_hold(combo, hold_ms)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.key(combo, hold_ms=hold_ms, post_ms=post_ms)
 
     def _to_screen(self, x: int, y: int) -> tuple[int, int]:
         ox = self.grabber.x if self.grabber is not None else 0
@@ -228,30 +561,15 @@ class TeleportRunner:
 
     def click(self, x: int, y: int, post_ms: int = 400):
         self.ensure_safe()
-        sx, sy = self._to_screen(x, y)
-        nav_ctrl.click_at(sx, sy, btn="left", hold_ms=65, ref_coords=False)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.click(int(x), int(y), post_ms=post_ms)
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300):
         self.ensure_safe()
-        sx1, sy1 = self._to_screen(x1, y1)
-        sx2, sy2 = self._to_screen(x2, y2)
-        nav_ctrl.drag_mouse(sx1, sy1, sx2, sy2, dur_ms=dur_ms, ref_coords=False)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.drag(int(x1), int(y1), int(x2), int(y2), dur_ms=dur_ms, post_ms=post_ms)
 
     def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280):
         self.ensure_safe()
-        sx, sy = self._to_screen(x, y)
-        nav_ctrl.move_to(sx, sy, ref_coords=False)
-        time.sleep(0.05)
-        for _ in range(max(1, repeats)):
-            self.ensure_safe()
-            nav_ctrl.scroll_wheel(int(delta))
-            time.sleep(gap_ms / 1000.0)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.scroll_at(int(x), int(y), int(delta), repeats=repeats, gap_ms=gap_ms, post_ms=post_ms)
 
     # --- OCR Primitives ---
 
@@ -260,9 +578,18 @@ class TeleportRunner:
         im: Image.Image,
         region: tuple[int, int, int, int] | None = None,
         scale: float = 1.0,
-        min_conf: float = 0.40,
+        min_conf: float | None = None,
     ) -> list[dict[str, Any]]:
-        """Run RapidOCR on region (native px) and return list of {text, cx, cy, x1, y1, x2, y2, conf}."""
+        """Run RapidOCR on region (native px) and return list of {text, cx, cy, x1, y1, x2, y2, conf}.
+
+        The Android virtual display is 1280x720, i.e. half the 2560x1440 reference
+        resolution, so glyphs are ~2x smaller there.  `ocr_zoom` up-samples the crop
+        before OCR to recover the recognition quality, and `ocr_min_conf` relaxes the
+        confidence floor accordingly (the coordinates are always mapped back to
+        native pixels, so callers are unaffected).
+        """
+        if min_conf is None:
+            min_conf = self.ocr_min_conf
         ox, oy = 0, 0
         src = im
         if region is not None:
@@ -274,9 +601,10 @@ class TeleportRunner:
             src = im.crop((x1, y1, x2, y2))
 
         w, h = src.size
-        if scale != 1.0:
-            nw = max(32, int(round(w * scale)))
-            nh = max(32, int(round(h * scale)))
+        eff_scale = scale * self.ocr_zoom
+        if eff_scale != 1.0:
+            nw = max(32, int(round(w * eff_scale)))
+            nh = max(32, int(round(h * eff_scale)))
             arr = np.array(src.resize((nw, nh), Image.BILINEAR))
             sx, sy = w / float(nw), h / float(nh)
         else:
@@ -364,6 +692,42 @@ class TeleportRunner:
             "submap_guess": submap_guess,
         }
 
+    #: Canvas-signature ROIs (2560x1440 reference): bottom zoom slider and the
+    #: bottom-right round buttons.  Both exist only on the real map canvas;
+    #: HUD frames are dark there, and modal dialogs dim them.
+    MAP_CANVAS_REGIONS_REF = [
+        (700, 1276, 1280, 1356, 0.20, 0.60),   # zoom slider: light, low-sat
+        (1640, 1264, 1850, 1360, 0.35, 0.30),  # home / planet round buttons
+    ]
+
+    def _map_canvas_open(self, im: Image.Image) -> bool:
+        """Re-verify the full 2D map canvas is really showing.
+
+        Header OCR alone produced false positives (ensure_map_open "succeeded"
+        on a HUD frame, then detect_player_marker ran on the minimap arrow).
+        This check looks at canvas-only signatures: the zoom slider and the
+        bottom-right round buttons are light, low-saturation UI on map frames,
+        while HUD frames are dark there and dialogs dim them.  A detected
+        floor-selector bar also counts (OCR signature, covers exotic map
+        themes); 星轨航图 planet view skips the check (different canvas).
+        """
+        hsv = cv2.cvtColor(np.array(im.convert("RGB")), cv2.COLOR_RGB2HSV)
+        s = hsv[:, :, 1].astype(float)
+        v = hsv[:, :, 2].astype(float)
+        for (x1, y1, x2, y2, need_light, max_sat) in self.MAP_CANVAS_REGIONS_REF:
+            rx1, ry1, rx2, ry2 = self.box(x1, y1, x2, y2)
+            rv, rs = v[ry1:ry2, rx1:rx2], s[ry1:ry2, rx1:rx2]
+            if rv.size == 0:
+                continue
+            if float((rv >= 180).mean()) >= need_light and float((rs >= 60).mean()) <= max_sat:
+                return True
+        try:
+            if self.detect_floors(im):
+                return True
+        except Exception:
+            pass
+        return False
+
     def ensure_map_open(self) -> dict[str, Any]:
         """Make sure the in-game Map (`M`) is open and clean (no blocking modal or 3D local room view)."""
         for attempt in range(4):
@@ -379,7 +743,16 @@ class TeleportRunner:
                     im = self.grab_pil()
                 # Close any lingering right-side detail card or confirmation popup
                 self._dismiss_map_popups(im)
-                return self.read_map_header(self.grab_pil())
+                im2 = self.grab_pil()
+                hdr2 = self.read_map_header(im2)
+                # Re-verify the map canvas is really open (header OCR had false
+                # positives on HUD frames).  On failure keep retrying; the map
+                # must never be assumed open for the quest-goto flow.
+                if hdr2["is_starmap"] or self._map_canvas_open(im2):
+                    return hdr2
+                self.log("Map header matched but canvas signature missing; treating as not open")
+                # Canvas missing: close whatever state this is, then reopen via M.
+                self.key("esc", hold_ms=80, post_ms=700)
 
             if self.is_overworld(im):
                 self.log(f"Overworld detected, pressing M (attempt {attempt + 1})")
@@ -389,11 +762,26 @@ class TeleportRunner:
                 self.log(f"Unknown UI state, pressing {'m' if attempt == 0 else 'esc'} (attempt {attempt + 1})")
                 self.key("m" if attempt == 0 else "esc", hold_ms=80, post_ms=700)
 
-        im = self.grab_pil()
-        hdr = self.read_map_header(im)
-        if not hdr["is_map"] and not hdr["is_starmap"]:
-            raise RuntimeError(f"ERR:CANNOT_OPEN_MAP (tl={hdr['tl_texts']}, tr={hdr['tr_texts']})")
-        return hdr
+        # The last key press may still be playing the map-open animation: the
+        # header OCR can read almost nothing yet (e.g. real capture where it
+        # read only '9' while the map was still sliding in -> false
+        # ERR:CANNOT_OPEN_MAP even though the map opened right after).
+        # Grab up to two final frames ~800ms apart; either one passing both the
+        # header check and the canvas re-verify counts as open.
+        last_hdr: dict[str, Any] | None = None
+        last_reason = "unknown"
+        for final in range(2):
+            if final:
+                time.sleep(0.8)
+            im = self.grab_pil()
+            last_hdr = self.read_map_header(im)
+            if last_hdr["is_map"] or last_hdr["is_starmap"]:
+                if last_hdr["is_starmap"] or self._map_canvas_open(im):
+                    return last_hdr
+                last_reason = "header matched but canvas signature missing"
+            else:
+                last_reason = f"tl={last_hdr['tl_texts']}, tr={last_hdr['tr_texts']}"
+        raise RuntimeError(f"ERR:CANNOT_OPEN_MAP ({last_reason})")
 
     def _dismiss_map_popups(self, im: Image.Image):
         """Dismiss '是否传送至附近' confirmation or an already-open right detail card."""
@@ -573,6 +961,35 @@ class TeleportRunner:
                         floors.append(it)
         floors.sort(key=lambda x: (x["cy"], x["cx"]))
         return floors
+
+    def detect_current_floor(self, im: Image.Image, floors: list[dict[str, Any]] | None = None) -> str:
+        """Return the floor button that is currently highlighted (e.g. ``"-1层"``).
+
+        In the HSR map the selected floor is drawn on a bright filled plate, so the
+        label region around it is markedly brighter than the unselected ones.
+        """
+        if floors is None:
+            floors = self.detect_floors(im)
+        if not floors:
+            return ""
+        arr = np.array(im.convert("L"))
+        best_name = ""
+        best_lum = -1.0
+        for f in floors:
+            cx, cy = int(f["cx"]), int(f["cy"])
+            half_w = max(10, int(round(26 * self.sx)))
+            half_h = max(8, int(round(16 * self.sy)))
+            x1 = max(0, cx - half_w)
+            x2 = min(arr.shape[1], cx + half_w)
+            y1 = max(0, cy - half_h)
+            y2 = min(arr.shape[0], cy + half_h)
+            if x2 <= x1 or y2 <= y1:
+                continue
+            lum = float(arr[y1:y2, x1:x2].mean())
+            if lum > best_lum:
+                best_lum = lum
+                best_name = str(f["text"]).strip()
+        return best_name
 
     def select_floor(self, floor_name: str, floors: list[dict[str, Any]] | None = None) -> bool:
         if floors is None:
@@ -769,6 +1186,8 @@ class TeleportRunner:
         btn_items = self.ocr_region(im, self.box(1860, 1180, 2530, 1410), scale=1.0, min_conf=0.30)
 
         tp_btn, tp_sc = self.find_best_ocr(btn_items, ["传送"], threshold=0.72)
+        goto_btn, goto_sc = self.find_best_ocr(btn_items, ["前往"], threshold=0.72)
+        stop_btn, stop_sc = self.find_best_ocr(btn_items, ["停止追踪"], threshold=0.72)
         title_texts = [x["text"] for x in title_items]
         is_anchor_type = any("界域锚点" in t or "锚点" in t for t in title_texts)
         return {
@@ -777,7 +1196,36 @@ class TeleportRunner:
             "teleport_btn": tp_btn,
             "teleport_score": tp_sc,
             "btn_texts": [x["text"] for x in btn_items],
+            # Quest-tracking panel buttons (quest-goto teleport flow):
+            "goto_btn": goto_btn,
+            "goto_score": goto_sc,
+            "stop_btn": stop_btn,
+            "stop_score": stop_sc,
         }
+
+    def _poll_quest_panel(
+        self,
+        max_s: float = 2.5,
+        interval_s: float = 0.5,
+    ) -> dict[str, Any]:
+        """Poll read_right_panel until the quest card's 前往 button shows up.
+
+        Clicking the gold quest diamond switches the right panel from the
+        submap list to the quest detail card, and that switch can take well
+        over 550ms on real devices (a single read at
+        post_ms=550 still saw the stale 星轨航图 subdomain list -> false
+        PANEL_NOT_QUEST -> the esc retry closed the whole map).  Poll instead:
+        the first frame the quest card (goto_btn) is on, return it; when the
+        deadline passes without it, return the last (stale/wrong) panel and
+        let the caller classify it.
+        """
+        deadline = time.monotonic() + max_s
+        panel: dict[str, Any] = {}
+        while True:
+            panel = self.read_right_panel(self.grab_pil())
+            if panel.get("goto_btn") is not None or time.monotonic() >= deadline:
+                return panel
+            time.sleep(interval_s)
 
     def click_and_inspect_candidate(
         self,
@@ -1009,6 +1457,37 @@ class TeleportRunner:
                 saw_loading = True
         return {"landed": False, "wait_s": round(time.time() - t0, 2), "saw_loading": saw_loading}
 
+    def _in_place_confirmed(self, pre_player_xy, pre_im) -> dict[str, Any] | None:
+        """Decide whether a failed teleport actually resolved in place.
+
+        A repeat teleport to the anchor the player already stands on moves the
+        character <IN_PLACE_MOVED_PX px and the landing window expires without a
+        fresh loading screen (second quest-goto to the same anchor).
+        That is success-in-place, not LANDING_NOT_CONFIRMED.  Either check
+        confirms it:
+          - the big map is still open: blue player marker vs ``pre_player_xy``;
+          - the overworld HUD is visible: phase-correlate the minimap against
+            ``pre_im`` (the HUD frame captured before the map was opened).
+        Returns ``{"moved_px", "how"}`` or None.  Never raises.
+        """
+        try:
+            im_now = self.grab_pil()
+            hdr = self.read_map_header(im_now)
+            if hdr.get("is_map") or hdr.get("is_starmap"):
+                xy = self.detect_player_marker(self.grab_bgr())
+                if pre_player_xy and xy:
+                    moved = float(math.hypot(xy[0] - pre_player_xy[0], xy[1] - pre_player_xy[1]))
+                    if moved < IN_PLACE_MOVED_PX:
+                        return {"moved_px": round(moved, 1), "how": "map_player"}
+                return None
+            if pre_im is not None:
+                moved = hud_minimap_motion_px(pre_im, im_now)
+                if moved is not None and moved < IN_PLACE_MOVED_PX:
+                    return {"moved_px": round(moved, 1), "how": "hud_minimap"}
+        except Exception:
+            return None
+        return None
+
     # --- Main Public Flows ---
 
     def list_visible_anchors(self) -> dict[str, Any]:
@@ -1042,6 +1521,482 @@ class TeleportRunner:
             "candidates_found": len(cands),
             "anchors": results,
         }
+
+    def teleport_to_nearest_anchor(
+        self,
+        floor: str | None = None,
+        timeout_s: float = 40.0,
+    ) -> dict[str, Any]:
+        """Teleport to the nearest realm anchor (界域锚点) on the current map.
+
+        Used as the stuck-recovery escape hatch: when the character is wedged in a
+        wall on a multi-floor map (e.g. Amphoreus), hopping back to the closest
+        anchor puts us on solid ground with a fresh route to plan.
+
+        Returns a dict with ``ok``, ``anchor`` (the anchor name) and ``floor``.
+        """
+        t_start = time.time()
+        result: dict[str, Any] = {"ok": False, "anchor": None, "floor": floor or ""}
+        # HUD frame before the map opens: bracket for the in-place landing check.
+        pre_im = self.grab_pil()
+
+        hdr = self.ensure_map_open()
+        result["submap"] = hdr.get("submap_guess") or ""
+
+        # Optionally switch to a specific floor first.
+        if floor:
+            floors = self.detect_floors(self.grab_pil())
+            if floors and self.select_floor(floor, floors):
+                result["floor"] = floor
+                time.sleep(0.6)
+
+        # Find the anchors visible in the current viewport and pick the closest one
+        # to the player marker (the player is drawn on the map as a blue arrow).
+        bgr = self.grab_bgr()
+        cands = self.detect_solid_white_anchors(bgr)
+        if not cands:
+            result["reason"] = "NO_ANCHOR_CANDIDATES"
+            return result
+
+        player_xy = self.detect_player_marker(bgr)
+        result["player_xy"] = list(player_xy) if player_xy else None
+        result["candidates_found"] = len(cands)
+
+        # The player arrow is blue and can be mistaken for a blue anchor icon;
+        # drop any candidate that sits on the player marker.
+        if player_xy:
+            px, py = player_xy
+            cands = [
+                c for c in cands
+                if math.hypot(c["x"] - px, c["y"] - py) > max(18.0, 12.0 * self.sx)
+            ]
+        result["anchor_candidates"] = len(cands)
+        if not cands:
+            result["reason"] = "NO_ANCHOR_CANDIDATES"
+            return result
+
+        # Prefer anchors whose right-hand panel reports 界域锚点 (realm anchor).
+        ranked = sorted(
+            cands,
+            key=lambda c: (math.hypot(c["x"] - player_xy[0], c["y"] - player_xy[1]) if player_xy else 0.0),
+        )
+
+        best = None
+        for cand in ranked[:6]:
+            if time.time() - t_start > timeout_s:
+                break
+            insp = self.click_and_inspect_candidate(cand["x"], cand["y"], target_anchor=None)
+            panel = insp["panel"]
+            if panel.get("teleport_btn") is None:
+                continue
+            name = next(
+                (t for t in panel["titles"] if t and "界域锚点" not in t and "探索进度" not in t),
+                panel["titles"][0] if panel["titles"] else "",
+            )
+            if panel.get("is_anchor") or not best:
+                best = {"name": name, "cand": cand, "panel": panel}
+            if panel.get("is_anchor"):
+                break
+        if best is None:
+            result["reason"] = "NO_ANCHOR_WITH_TELEPORT_BUTTON"
+            return result
+
+        result["anchor"] = best["name"]
+        tp_btn = best["panel"]["teleport_btn"]
+        tp_x = tp_btn["cx"] if tp_btn else self.px(2200)
+        tp_y = tp_btn["cy"] if tp_btn else self.py(1295)
+        self.log(f"Teleporting to nearest anchor '{best['name']}' via 传送 at ({tp_x}, {tp_y})")
+        self.click(tp_x, tp_y, post_ms=700)
+        landing = self.wait_for_overworld_landing(timeout_s=16.0)
+        result["ok"] = bool(landing.get("landed"))
+        result["landing"] = landing
+        result["elapsed_s"] = round(time.time() - t_start, 2)
+        if not result["ok"]:
+            in_place = self._in_place_confirmed(result.get("player_xy"), pre_im)
+            if in_place:
+                # Already standing on this anchor: position barely moved and no
+                # fresh loading screen — success-in-place, not a failure.
+                result["ok"] = True
+                result["reason"] = "OK_IN_PLACE"
+                result["landing"]["in_place"] = in_place
+            else:
+                result["reason"] = "LANDING_NOT_CONFIRMED"
+        return result
+
+    #: Vertical band (2560x1440 reference) in which the submap-list panel and
+    #: its selected row live; used by _detect_submap_panel_left.
+    SUBMAP_PANEL_BAND_REF = (260, 1290)
+    #: Horizontal margin (reference px) the selected dark row may fall short of
+    #: the right screen edge (screen-edge vignette interrupts the dark run).
+    SUBMAP_PANEL_RIGHT_MARGIN_REF = 70
+
+    def _detect_submap_panel_left(self, im: Image.Image) -> int | None:
+        """Detect the left edge (native px) of the right submap-list panel.
+
+        The panel width varies with its content (~866 @720p with rows
+        expanded vs ~949 collapsed), so a fixed exclusion line (862 @720p)
+        could mask a real quest diamond near the edge (e.g. (880,126)).
+        Signature used here: the selected submap row is a dark bar whose left
+        end sits at the panel's left edge and which runs almost to the right
+        screen border.  Rows are accepted only when their longest dark run is
+        long enough and reaches the right margin; the strip right of the
+        candidate edge must be panel-like (predominantly light), which rejects
+        dark HUD scenes and dialogs that also contain long dark bars.
+
+        Returns the native x of the panel edge, or None when no panel is
+        detected (HUD frame, dialog overlay) - callers then skip the exclusion
+        instead of using a stale fixed line.
+        """
+        v = cv2.cvtColor(np.array(im.convert("RGB")), cv2.COLOR_RGB2HSV)[:, :, 2]
+        h_px, w_px = v.shape
+        y_top, y_bot = self.py(self.SUBMAP_PANEL_BAND_REF[0]), self.py(self.SUBMAP_PANEL_BAND_REF[1])
+        x_left = self.px(1280)
+        min_run = self.px(560)
+        right_margin = self.px(self.SUBMAP_PANEL_RIGHT_MARGIN_REF)
+        if y_bot - y_top < 20 or w_px - x_left < 60:
+            return None
+        band = (v[y_top:y_bot, x_left:] < 80).astype(np.uint8)
+        starts: list[int] = []
+        for row in band:
+            d = np.diff(np.concatenate(([0], row, [0])))
+            s_idx = np.flatnonzero(d == 1)
+            e_idx = np.flatnonzero(d == -1)
+            if s_idx.size == 0:
+                continue
+            lens = e_idx - s_idx
+            k = int(np.argmax(lens))
+            if lens[k] >= min_run and x_left + int(e_idx[k]) >= w_px - right_margin:
+                starts.append(x_left + int(s_idx[k]))
+        need_rows = max(8, int(18 * self.sy))
+        if len(starts) < need_rows:
+            return None
+        xs = np.asarray(starts)
+        x_edge = int(np.median(xs))
+        if x_edge < x_left or x_edge > w_px - self.px(120):
+            return None
+        # Cluster consistency: most accepted rows must agree on the edge.
+        if int(xs[np.abs(xs - x_edge) <= self.px(12)].size) < need_rows:
+            return None
+        # The strip right of the edge must look like panel rows (light bg).
+        strip = v[y_top:y_bot, min(w_px - 1, x_edge + self.px(20)): w_px - self.px(12)]
+        if strip.size == 0 or float((strip > 170).mean()) < 0.40:
+            return None
+        return x_edge
+
+    def _find_gold_quest_candidates(
+        self,
+        im: Image.Image,
+        player_xy: tuple[float, float] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return gold quest-diamond candidates on the big map, nearest first.
+
+        Each candidate is ``{"x", "y", "area", "dist"}``.  Blobs inside the
+        minimap box and the right-side submap list panel are excluded so the mini
+        quest marker and the panel's gold UI never win this race.
+        """
+        x1, y1, x2, y2 = self.box(180, 130, 1860, 1225)
+        if x2 - x1 < 40 or y2 - y1 < 40:
+            return []
+        rgb = np.array(im.crop((x1, y1, x2, y2)).convert("RGB"))
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+        h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        mask = ((h >= 15) & (h <= 45) & (s >= 85) & (v >= 160)).astype(np.uint8)
+        # Exclude the minimap area: its quest marker must never win this race.
+        try:
+            mx1, my1, mx2, my2 = obs_mod._scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+            m = 10
+            mask[max(0, my1 - m - y1):max(0, my2 + m - y1), max(0, mx1 - m - x1):max(0, mx2 + m - x1)] = 0
+        except Exception:
+            pass
+        # Exclude the right-side submap list panel (its gold chevrons/diamond
+        # icons are UI, not the map quest marker).  The panel's left edge moves
+        # with its content (~866 @720p expanded vs ~949 collapsed), so it
+        # is detected per frame; when no panel is detected (HUD frame, dialog)
+        # no exclusion is applied rather than a stale fixed line.
+        panel_x = self._detect_submap_panel_left(im)
+        if panel_x is not None:
+            line = panel_x - self.px(16)
+            pl = line - x1
+            if 0 < pl < mask.shape[1]:
+                mask[:, pl:] = 0
+        num, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        min_area = max(24, int(80 * self.sx * self.sy))
+        max_side = int(60 * self.sx) + 8
+        cands: list[dict[str, Any]] = []
+        for i in range(1, num):
+            area = int(stats[i, cv2.CC_STAT_AREA])
+            bw = int(stats[i, cv2.CC_STAT_WIDTH])
+            bh = int(stats[i, cv2.CC_STAT_HEIGHT])
+            if area < min_area or area > 4000:
+                continue
+            if bw > max_side or bh > max_side:
+                continue
+            cx = x1 + int(round(cents[i][0]))
+            cy = y1 + int(round(cents[i][1]))
+            dist = math.hypot(cx - player_xy[0], cy - player_xy[1]) if player_xy else float(area)
+            cands.append({"x": cx, "y": cy, "area": area, "dist": dist})
+        # Nearest to the player wins (largest area as tie-break / no-player fallback).
+        cands.sort(key=lambda c: (c["dist"], -c["area"]))
+        return cands
+
+    def find_gold_quest_diamond(
+        self,
+        im: Image.Image,
+        player_xy: tuple[float, float] | None = None,
+    ) -> dict[str, Any]:
+        """Find the golden quest-tracking diamond on the big map canvas.
+
+        HSV gate (measured on Amphoreus 720p): H 15-45, S>=85, V>=160; among the
+        surviving blobs we take the one nearest to the blue player arrow.  Blobs
+        inside the minimap box and the right-side submap list panel are excluded.
+
+        The diamond is drawn even when the quest lies on ANOTHER floor (faded), so
+        clicking it + 前往 is inherently cross-floor capable.
+
+        Returns ``{"found": bool, "x": int, "y": int, "area": int}``.
+        """
+        out: dict[str, Any] = {"found": False, "x": -1, "y": -1, "area": 0}
+        cands = self._find_gold_quest_candidates(im, player_xy)
+        if not cands:
+            return out
+        c = cands[0]
+        out.update(found=True, x=c["x"], y=c["y"], area=c["area"])
+        return out
+
+    #: 「是否传送至附近？」confirm dialog ROI at 2560x1440 reference scale
+    #: (measured at 720p: dialog text (636,350), 确认 (792,448), 取消 (513,447)).
+    CONFIRM_DIALOG_REF_BOX = (900, 600, 2120, 1060)
+    #: Fallback confirm-button coords (reference scale) when OCR misses the button row.
+    CONFIRM_BTN_REF = (1584, 896)
+
+    def _find_confirm_dialog(self, timeout_s: float = 3.0) -> dict[str, Any] | None:
+        """Wait ≤`timeout_s` for the 是否传送至附近？ dialog; return its confirm button.
+
+        Returns ``None`` when no dialog showed up (some quests teleport directly).
+        """
+        t0 = time.time()
+        dlg = self.box(*self.CONFIRM_DIALOG_REF_BOX)
+        while time.time() - t0 < timeout_s:
+            im = self.grab_pil()
+            items = self.ocr_region(im, dlg, scale=1.0)
+            hit, _sc = self.find_best_ocr(items, ["是否传送至附近"], threshold=0.70)
+            if hit is not None:
+                # The dialog's confirm button reads 确认 (some variants 传送); NEVER 取消.
+                btn, bsc = self.find_best_ocr(items, ["确认", "传送"], threshold=0.72)
+                if btn is not None:
+                    self.log(f"Confirm dialog found; clicking '{btn['text']}' (score={bsc}) at ({btn['cx']}, {btn['cy']})")
+                    return btn
+                self.log(f"Confirm dialog found but button OCR empty; using fallback ({self.CONFIRM_BTN_REF})")
+                return {"text": "确认(fallback)", "cx": self.px(self.CONFIRM_BTN_REF[0]), "cy": self.py(self.CONFIRM_BTN_REF[1]), "score": 0.0}
+            time.sleep(0.4)
+        return None
+
+    def teleport_via_quest_goto(self, timeout_s: float = 30.0) -> dict[str, Any]:
+        """Teleport to the tracked quest via the map gold diamond (前往 flow).
+
+        Verified cross-floor flow (720p coords):
+          open map -> HSV gold diamond nearest player -> click -> right panel shows
+          前往 (1177,646) + 停止追踪 (1027,647) -> click 前往 -> ≤3s
+          是否传送至附近？ dialog -> click 确认 (792,448) -> landing ≤8s.
+
+        If a clicked candidate opens a non-quest panel (PANEL_NOT_QUEST /
+        PANEL_NO_GOTO_BUTTON / PANEL_IS_ANCHOR_NOT_QUEST), the panel is closed with
+        Esc and the next nearest gold candidate is tried (≤3 candidates, ≤4 clicks).
+
+        Edge diamonds: the FIRST click on a diamond
+        near the map-canvas edge only re-centers the view — the diamond MOVES to
+        the new centre (e.g. (880,126) -> (507,355) @720p) and no quest card
+        opens.  Esc with no panel open closes the whole map, so instead the
+        diamond is re-detected on the current frame and clicked at its NEW
+        position; Esc is only pressed when no candidate is visible any more.
+
+        Never silently succeeds: every failure carries an explicit ``reason``.
+        Returns ``{"ok", "quest_xy", "target_floor", "confirmed", "landing", "reason"}``.
+        """
+        t_start = time.time()
+        res: dict[str, Any] = {
+            "ok": False,
+            "quest_xy": None,
+            "target_floor": None,
+            "confirmed": False,
+            "reason": "UNKNOWN",
+        }
+        deadline = t_start + max(10.0, float(timeout_s))
+        # HUD frame before the map opens: bracket for the in-place landing check.
+        pre_im = self.grab_pil()
+
+        hdr = self.ensure_map_open()
+        res["submap"] = hdr.get("submap_guess") or ""
+
+        bgr = self.grab_bgr()
+        player = self.detect_player_marker(bgr)
+        res["player_xy"] = list(player) if player else None
+        cands = self._find_gold_quest_candidates(self.grab_pil(), player_xy=player)
+        if not cands:
+            res["reason"] = "NO_GOLD_QUEST_DIAMOND"
+            return res
+
+        # Click candidates nearest-first (≤3 candidates, ≤4 clicks total).  A
+        # gold candidate can be a wrong panel (a submap-list chevron, a
+        # challenge icon, ...); on a non-quest panel press Esc to close it and
+        # try the next candidate before failing.  EXCEPTION (edge diamonds,
+        # near the canvas edge): the first click on a diamond near the canvas
+        # edge only re-centers the view — the diamond MOVES to the new centre
+        # and no card opens.  Esc with no panel open would close the whole
+        # map, so instead re-detect the diamond on the current frame and
+        # re-click it at its NEW position.
+        goto = None
+        panel = None
+        clicks_left = 4
+        for idx, cand in enumerate(cands[:3]):
+            if clicks_left <= 0:
+                break
+            xy = (cand["x"], cand["y"])
+            res["quest_xy"] = [xy[0], xy[1]]
+            while True:
+                self.log(
+                    f"Gold quest diamond candidate #{idx + 1} at ({xy[0]}, {xy[1]}) "
+                    f"area={cand['area']}; clicking it (click budget left: {clicks_left})"
+                )
+                self.click(xy[0], xy[1], post_ms=550)
+                clicks_left -= 1
+                panel = self._poll_quest_panel(max_s=2.5, interval_s=0.5)
+                res["panel_titles"] = panel.get("titles") or []
+                res["target_floor"] = parse_floor_from_texts(res["panel_titles"])
+                goto = panel.get("goto_btn")
+                if goto is not None:
+                    break
+                # Distinguish wrong-panel flavours for easier RCA.
+                if panel.get("stop_btn") is not None:
+                    res["reason"] = "PANEL_NO_GOTO_BUTTON"
+                elif panel.get("teleport_btn") is not None:
+                    res["reason"] = "PANEL_IS_ANCHOR_NOT_QUEST"
+                else:
+                    res["reason"] = "PANEL_NOT_QUEST"
+                # The view may have re-centered (edge-diamond first click): the
+                # diamond now sits somewhere else on the map canvas.  Re-detect
+                # it (the player arrow is re-detected too — both moved with the
+                # view) and re-click the NEW position instead of pressing Esc.
+                re_player = self.detect_player_marker(self.grab_bgr())
+                re_cands = self._find_gold_quest_candidates(self.grab_pil(), player_xy=re_player)
+                moved = next(
+                    (c for c in re_cands
+                     if math.hypot(c["x"] - xy[0], c["y"] - xy[1]) > self.px(40)),
+                    None,
+                )
+                if moved is not None and clicks_left > 0:
+                    self.log(
+                        f"View re-centered, no quest card: diamond moved to "
+                        f"({moved['x']}, {moved['y']}); re-clicking it (no Esc)"
+                    )
+                    xy = (moved["x"], moved["y"])
+                    res["quest_xy"] = [xy[0], xy[1]]
+                    continue
+                self.log(f"Wrong panel ({res['reason']}); pressing Esc to close and trying the next candidate")
+                self.key("esc", hold_ms=80, post_ms=450)
+                break
+            if goto is not None:
+                break
+
+        if goto is None:
+            # All candidates failed; res["reason"] holds the last flavour.
+            return res
+
+        self.log(f"Clicking 前往 at ({goto['cx']}, {goto['cy']}) (score={panel.get('goto_score')})")
+        self.click(goto["cx"], goto["cy"], post_ms=650)
+
+        confirm = self._find_confirm_dialog(timeout_s=3.0)
+        if confirm is not None:
+            res["confirmed"] = True
+            self.click(confirm["cx"], confirm["cy"], post_ms=700)
+        else:
+            # No dialog: either the teleport fired directly or nothing happened;
+            # the landing check below decides.
+            self.log("No 是否传送至附近？ dialog within 3s; waiting for landing anyway")
+
+        landing = self.wait_for_overworld_landing(timeout_s=min(8.0, max(2.0, deadline - time.time())))
+        res["landing"] = landing
+        res["elapsed_s"] = round(time.time() - t_start, 2)
+        if landing.get("landed"):
+            res["ok"] = True
+            res["reason"] = "OK"
+        elif not res["confirmed"]:
+            res["reason"] = "CONFIRM_DIALOG_NOT_FOUND"
+        else:
+            res["reason"] = "LANDING_NOT_CONFIRMED"
+        if not res["ok"]:
+            in_place = self._in_place_confirmed(res.get("player_xy"), pre_im)
+            if in_place:
+                # Repeat teleport to the anchor we already stand on: position
+                # barely moved (<5 px) and the landing window expired on an
+                # unchanged scene — success-in-place, not a failure
+                # (prevents false LANDING_NOT_CONFIRMED).
+                res["ok"] = True
+                res["reason"] = "OK_IN_PLACE"
+                res["landing"]["in_place"] = in_place
+        return res
+
+    def detect_player_marker(self, bgr: np.ndarray) -> tuple[float, float] | None:
+        """Locate the blue player arrow on the big map, if visible.
+
+        Returns (x, y) in native pixels or None.  Used to rank anchors by distance.
+        """
+        x1, y1, x2, y2 = self.box(180, 130, 1860, 1225)
+        canvas = bgr[y1:y2, x1:x2]
+        if canvas.size == 0:
+            return None
+        hsv = cv2.cvtColor(canvas, cv2.COLOR_BGR2HSV)
+        h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        # The player arrow is a saturated blue/cyan glyph (H ~ 95-115 in OpenCV).
+        # The realm-anchor (界域锚点) icon shares this hue band but is a HOLLOW
+        # ring whose centre collapses to near-white, so it must be rejected below.
+        mask = ((h >= 88) & (h <= 122) & (s >= 90) & (v >= 120)).astype(np.uint8)
+        # Exclude the HUD minimap area: on HUD frames (big map NOT open) the
+        # crop contains the minimap, whose solid player arrow (95,102)@720p is
+        # the most compact solid blue blob and wins the race (e.g.
+        # player_xy=[95,102]).  Mirrors the gold-diamond detector's
+        # minimap exclusion.
+        try:
+            probe = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+            mx1, my1, mx2, my2 = obs_mod._scaled_roi(probe, "minimap_box", (28, 42, 348, 362))
+            m = self.px(10)
+            mask[max(0, my1 - m - y1):max(0, my2 + m - y1), max(0, mx1 - m - x1):max(0, mx2 + m - x1)] = 0
+        except Exception:
+            pass
+        num, labels, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        best = None
+        for i in range(1, num):
+            area = int(stats[i, cv2.CC_STAT_AREA])
+            bw = int(stats[i, cv2.CC_STAT_WIDTH])
+            bh = int(stats[i, cv2.CC_STAT_HEIGHT])
+            if area < 12 or area > 900:
+                continue
+            if bw > 60 or bh > 60:
+                continue
+            # Solid vs hollow: the player arrow's centre is saturated blue, while
+            # the anchor ring's centre stays white.  Sample the central ~50% of
+            # the bounding box and reject a low median saturation (measured:
+            # arrow ~203-211, anchor ~85-141).
+            bx = int(stats[i, cv2.CC_STAT_LEFT])
+            by = int(stats[i, cv2.CC_STAT_TOP])
+            cw = max(2, int(bw * 0.5))
+            ch = max(2, int(bh * 0.5))
+            cx0 = max(0, bx + (bw - cw) // 2)
+            cy0 = max(0, by + (bh - ch) // 2)
+            cx1 = min(mask.shape[1], cx0 + cw)
+            cy1 = min(mask.shape[0], cy0 + ch)
+            core = s[cy0:cy1, cx0:cx1]
+            if core.size == 0:
+                continue
+            if float(np.median(core)) < 175:
+                continue
+            cx = x1 + int(round(centroids[i][0]))
+            cy = y1 + int(round(centroids[i][1]))
+            # Prefer the most compact solid blob.
+            score = area - 2 * (bw + bh)
+            if best is None or score > best[0]:
+                best = (score, cx, cy)
+        return (best[1], best[2]) if best else None
 
     def teleport(
         self,
@@ -1162,6 +2117,62 @@ class TeleportRunner:
         }
 
 
+def teleport_to_nearest_anchor(
+    backend: str = "win32",
+    floor: str | None = None,
+    and_b=None,
+    timeout_s: float = 40.0,
+) -> dict[str, Any]:
+    """Programmatic entry point: teleport to the nearest realm anchor.
+
+    Args:
+        backend:  ``"win32"`` (default) or ``"android_scrcpy"``.
+        floor:    optional floor button text to switch to first (e.g. ``"-1层"``).
+        and_b:    injected ``backends.android_scrcpy`` module (optional, for tests).
+        timeout_s: max seconds spent hunting for the anchor.
+
+    Returns:
+        ``{"ok": bool, "anchor": str|None, "floor": str, "landing": {...}}``
+    """
+    try:
+        with TeleportRunner(backend=backend, io=make_backend(backend, and_b) if backend == "android_scrcpy" else None) as runner:
+            return runner.teleport_to_nearest_anchor(floor=floor, timeout_s=timeout_s)
+    except Exception as exc:
+        return {"ok": False, "anchor": None, "floor": floor or "", "reason": f"EXC:{exc}"}
+
+
+def teleport_via_quest_goto(
+    backend: str = "win32",
+    and_b=None,
+    timeout_s: float = 30.0,
+) -> dict[str, Any]:
+    """Programmatic entry point: teleport to the tracked quest via map 前往 flow.
+
+    Cross-floor capable: the gold diamond is clicked on whatever floor page the map
+    currently shows, and 前往 teleports to the quest's real location.
+
+    Args:
+        backend:  ``"win32"`` (default) or ``"android_scrcpy"``.
+        and_b:    injected ``backends.android_scrcpy`` module (optional, for tests).
+        timeout_s: overall budget; landing verification itself is capped at ≤8s.
+
+    Returns:
+        ``{"ok": bool, "quest_xy": [x, y]|None, "target_floor": str|None,
+          "confirmed": bool, "landing": {...}, "reason": str}``
+    """
+    try:
+        with TeleportRunner(backend=backend, io=make_backend(backend, and_b) if backend == "android_scrcpy" else None) as runner:
+            return runner.teleport_via_quest_goto(timeout_s=timeout_s)
+    except Exception as exc:
+        return {
+            "ok": False,
+            "quest_xy": None,
+            "target_floor": None,
+            "confirmed": False,
+            "reason": f"EXC:{exc}",
+        }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Universal OCR + vision-verified map teleporter for HSR.")
     ap.add_argument("--planet", "-p", type=str, default=None, help="Target planet (e.g. 二相乐园, 匹诺康尼, 仙舟「罗浮」)")
@@ -1172,12 +2183,16 @@ def main() -> int:
     ap.add_argument("--no-cache", action="store_true", help="Ignore local teleport_cache.json hints")
     ap.add_argument("--timeout", type=float, default=55.0, help="Max total search seconds before failing fast (default: 55)")
     ap.add_argument("--list-anchors", action="store_true", help="Scan & print visible Space Anchors on current map")
+    ap.add_argument("--nearest-anchor", action="store_true", help="Teleport to the nearest realm anchor on the current map")
+    ap.add_argument("--quest-goto", action="store_true", help="Teleport to the tracked quest via map gold diamond 前往 flow")
+    ap.add_argument("--backend", type=str, default="win32", choices=["win32", "android_scrcpy"],
+                    help="Capture/input backend (default: win32)")
     ap.add_argument("--offline-image", type=str, default=None, help="Run offline anchor/header/floor detection on a screenshot (canary test)")
     ap.add_argument("--verbose", "-v", action="store_true", help="Print detailed progress logs to stderr")
     args = ap.parse_args()
 
-    if not args.list_anchors and not args.anchor and not args.offline_image:
-        ap.error("Either --anchor, --list-anchors, or --offline-image is required.")
+    if not args.list_anchors and not args.anchor and not args.offline_image and not args.nearest_anchor and not args.quest_goto:
+        ap.error("Either --anchor, --list-anchors, --nearest-anchor, --quest-goto, or --offline-image is required.")
 
     try:
         if args.offline_image:
@@ -1200,10 +2215,15 @@ def main() -> int:
                     "floors": [f["text"] for f in floors],
                     "candidates_count": len(cands),
                     "candidates": cands[:15],
+                    "player_marker": runner.detect_player_marker(bgr),
                     "debug_overlay": dbg,
                 }
+        elif args.quest_goto:
+            res = teleport_via_quest_goto(backend=args.backend)
+        elif args.nearest_anchor:
+            res = teleport_to_nearest_anchor(backend=args.backend, floor=args.floor)
         else:
-            with TeleportRunner(verbose=args.verbose) as runner:
+            with TeleportRunner(verbose=args.verbose, backend=args.backend) as runner:
                 if args.list_anchors:
                     res = runner.list_visible_anchors()
                 else:

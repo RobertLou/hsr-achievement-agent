@@ -4,7 +4,10 @@
   "deg_per_sec": 105.0,
   "right_stick_magnitude": 32000,
   "left_stick_magnitude": 32000,
+  "left_stick_deg_per_sec": 58.9,
+  "steer_mode": "left_stick",
+  "min_turn_deg": 6.0,
   "turn_settle_ms": 120,
   "display_spec": "1280x720/240",
-  "notes": "Template only. Run `python3 scripts/backends/android_scrcpy.py calibrate` to generate local scripts/calibration.android.json."
+  "notes": "Template only. Run `python3 scripts/backends/android_scrcpy.py calibrate` to generate local scripts/calibration.android.json. When the right stick (rx) cannot rotate the camera (e.g. touch mode), the left stick horizontal push serves as the fallback turning channel."
 }

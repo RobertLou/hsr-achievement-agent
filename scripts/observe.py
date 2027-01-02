@@ -255,6 +255,31 @@ def detect_minimap_camera(im: Image.Image) -> tuple[float, float]:
     return cam_deg, snr
 
 
+def stable_minimap_camera(read_once, tries: int = 3, tol_deg: float = 15.0, settle_s: float = 0.12) -> tuple[float, float]:
+    """Read the camera view cone until two consecutive frames agree within `tol_deg`.
+
+    `read_once()` must return ``(camera_deg, snr)``.  A single-frame read can jump
+    when the cone is occluded mid-turn (e.g. 182→31→184), which made closed-loop
+    steering circle forever — a frame is only accepted when the NEXT frame confirms
+    it.  Returns the confirmed ``(camera_deg, snr)``, or ``(-1.0, 0.0)`` when no
+    stable pair is found within `tries` reads.
+    """
+    prev_deg, prev_snr = read_once()
+    if prev_deg < 0:
+        return -1.0, 0.0
+    for _ in range(max(1, tries) - 1):
+        if settle_s > 0:
+            time.sleep(settle_s)
+        deg, snr = read_once()
+        if deg < 0:
+            return -1.0, 0.0
+        diff = abs((deg - prev_deg + 540.0) % 360.0 - 180.0)
+        if diff <= tol_deg:
+            return deg, snr
+        prev_deg, prev_snr = deg, snr
+    return -1.0, 0.0
+
+
 def detect_f_prompt(im: Image.Image) -> tuple[bool, float]:
     tpl_path = _active_f_template_path()
     if not os.path.exists(tpl_path):
