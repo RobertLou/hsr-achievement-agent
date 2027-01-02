@@ -254,6 +254,11 @@ def load_android_calibration() -> dict[str, Any]:
         "deg_per_sec": 105.0,
         "right_stick_magnitude": 32000,
         "left_stick_magnitude": 32000,
+        # Fallback turning channel when the right stick (rx) does not rotate the
+        # camera (e.g. touch layout); gamepad mode can use right_stick directly.
+        "left_stick_deg_per_sec": 58.9,
+        "steer_mode": "left_stick",
+        "min_turn_deg": 6.0,
         "turn_settle_ms": 120,
     }
     for p in (SCRIPT_DIR / "calibration.android.example.json", ANDROID_CAL_PATH):

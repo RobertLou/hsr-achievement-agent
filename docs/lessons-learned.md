@@ -92,3 +92,5 @@
 | `key:m`（发送 Xbox `View` 键 `bit 6`）无法打开导航地图 | Android 端 `Vendor_045e_Product_02fd.kl` 对 `View` (`bit 6`) 的映射与预期不一致或未稳定触发游戏内导航 | Android 后端开导航地图优先直接 `tap 92 101`（点击手柄模式小地图中心），实测 100% 打开且不会退出手柄模式 |
 | 贴近地图紫色光带（空气墙）时 `turn_to:` 连续读到同一角度，右摇杆看似失灵 | 贴紧边界空气墙时引擎会短暂吞掉或锁定镜头转向输入 | 先用左摇杆后退（`ly=+32000`）脱离空气墙，再执行 `turn_to:` 即可恢复正常转向响应 |
 
+| 小地图裁剪框在 Android 与 PC 端两套标准差 1px，导致路径规划目标整体偏移 | `minimap_planner.crop_minimap_rgb` 早期按 2560×1440 固定比例裁剪（Android 下得 `(14,21,174,181)`），而 `observe._scaled_roi` 按 Android 手柄布局给 `(14,22,174,182)` | 统一走 `minimap_planner.minimap_roi()`（复用 `observe._scaled_roi`），并新增 `screen_px_to_normalized()` 做像素→归一化换算；PC 端 `1440p`/`1080p`/`2560×1440` 裁剪框与旧公式逐字节一致 |
+| `teleport.py` 原先仅支持 Win32 截图/输入，无法在 `android_scrcpy` 后端复用多楼层锚点传送 | 输入与截图逻辑直接耦合在 `TeleportRunner` 中，且模块顶层直接导入 Win32 依赖 | 抽出 `TeleportBackend` 抽象层（`Win32TeleportBackend` 懒加载 Win32 依赖并保留前台窗口锁，`AndroidTeleportBackend` 适配虚拟屏 `1280×720` 与手柄/点击输入），新增 `detect_current_floor()`、`detect_player_marker()` 与 `teleport_to_nearest_anchor(backend=..., floor=...)`（`--nearest-anchor` / `--backend`） |

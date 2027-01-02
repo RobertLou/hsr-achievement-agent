@@ -63,13 +63,235 @@ for _p in (SCRIPTS_DIR, TOOLS_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import nav_ctrl
 import observe as obs_mod
-from win_capture import FastScreenGrabber, get_foreground_title, is_hsr_foreground
+
+from ui_coords import (  # noqa: E402
+    has_ordinal_conflict as _has_ordinal_conflict,
+    norm_text,
+    text_match_score,
+)
 
 CACHE_PATH = os.path.join(ROOT_DIR, "cache", "teleport_cache.json")
 ANCHOR_TPL_PATH = os.path.join(ROOT_DIR, "assets", "templates", "anchor_tpl.png")
 DEBUG_IMG_PATH = os.path.join(ROOT_DIR, "cache", "observe", "teleport_debug.jpg")
+
+# ---------------------------------------------------------------------------
+# Backend adapters (capture + input)
+#
+# The teleport logic itself (OCR, anchor detection, floor handling) is shared;
+# only screen capture and input differ per backend.  Reference coordinates in
+# this file are always expressed in the 2560x1440 PC space and scaled to the
+# physical screen through `TeleportRunner.px()/py()`.
+# ---------------------------------------------------------------------------
+#: Reference resolution that all hard-coded ROIs in this file are authored for.
+REFERENCE_W = 2560
+REFERENCE_H = 1440
+
+
+class TeleportBackend:
+    """Capture + input adapter for the teleport runner.
+
+    Subclasses provide screen capture and input injection; the coordinate space
+    is always the 2560x1440 reference space (see `TeleportRunner.px()/py()`).
+    """
+
+    name = "base"
+
+    def screen_size(self) -> tuple[int, int]:
+        """Physical screen size in pixels (w, h)."""
+        raise NotImplementedError
+
+    def grab_pil(self) -> Image.Image:
+        """Capture the current screen as a PIL RGB image."""
+        raise NotImplementedError
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        """Left-click at physical screen pixel (x, y)."""
+        raise NotImplementedError
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        """Drag from (x1, y1) to (x2, y2) in physical screen pixels."""
+        raise NotImplementedError
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        """Press a key combo (win32 only; Android maps the few combos it needs)."""
+        raise NotImplementedError
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        """Scroll the wheel at physical screen pixel (x, y)."""
+        raise NotImplementedError
+
+    def open_map(self) -> None:
+        """Open the in-game map."""
+        raise NotImplementedError
+
+    def ensure_safe(self) -> None:
+        """Hook for backend-specific safety checks (foreground lock on Windows)."""
+        return None
+
+    def close(self) -> None:
+        return None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
+class Win32TeleportBackend(TeleportBackend):
+    """Windows backend: GDI BitBlt capture + Win32 mouse/keyboard via nav_ctrl.
+
+    Behaviour is byte-for-byte the historical one; this class only factors the
+    existing calls behind the `TeleportBackend` interface.
+    """
+
+    name = "win32"
+
+    def __init__(self):
+        # Imported lazily so this module stays importable on non-Windows hosts
+        # (the Android backend and the unit tests need that).
+        import nav_ctrl
+        from win_capture import FastScreenGrabber
+
+        self.nav_ctrl = nav_ctrl
+        self.grabber = FastScreenGrabber()
+        self.sw, self.sh = self.grabber.w, self.grabber.h
+
+    def screen_size(self) -> tuple[int, int]:
+        return self.sw, self.sh
+
+    def grab_pil(self) -> Image.Image:
+        from win_capture import is_hsr_foreground
+        from win_capture import get_foreground_title
+
+        if not is_hsr_foreground():
+            raise self.nav_ctrl.NavError(f"ERR:NOT_FOREGROUND:{get_foreground_title()}")
+        bgr = self.grabber.grab()
+        return Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        self.nav_ctrl.click_at(self.grabber.x + x, self.grabber.y + y, btn="left", hold_ms=65, ref_coords=False)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        self.nav_ctrl.drag_mouse(
+            self.grabber.x + x1, self.grabber.y + y1, self.grabber.x + x2, self.grabber.y + y2,
+            dur_ms=dur_ms, ref_coords=False,
+        )
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        self.nav_ctrl.key_hold(combo, hold_ms)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        self.nav_ctrl.move_to(self.grabber.x + x, self.grabber.y + y, ref_coords=False)
+        time.sleep(0.05)
+        for _ in range(max(1, repeats)):
+            # Re-check the foreground lock before every wheel tick (as before).
+            self.ensure_safe()
+            self.nav_ctrl.scroll_wheel(int(delta))
+            time.sleep(gap_ms / 1000.0)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def open_map(self) -> None:
+        self.nav_ctrl.key_hold("m", 80)
+        time.sleep(0.95)
+
+    def ensure_safe(self) -> None:
+        self.nav_ctrl.ensure_can_control()
+
+    def close(self) -> None:
+        if getattr(self, "grabber", None):
+            self.grabber.close()
+            self.grabber = None
+
+
+class AndroidTeleportBackend(TeleportBackend):
+    """Android `android_scrcpy` backend: virtual display capture + UHID/adb input.
+
+    Notes:
+      * The virtual display is 1280x720, so the 2560x1440 reference ROIs used by
+        this file are scaled by 0.5 through `TeleportRunner.px()/py()`.
+      * The in-game map is opened by tapping the minimap centre (92, 101) in
+        gamepad mode - verified to open the map 100% of the time.
+      * There is no mouse wheel, so list scrolling uses swipes.
+    """
+
+    name = "android_scrcpy"
+
+    #: Minimap centre in the 1280x720 virtual display (taps here open the map).
+    MINIMAP_CENTER = (92, 101)
+
+    def __init__(self, and_b=None):
+        if and_b is None:
+            from backends import android_scrcpy as and_b  # type: ignore[no-redef]
+        self.and_b = and_b
+        self.sw, self.sh = 1280, 720
+
+    def screen_size(self) -> tuple[int, int]:
+        return self.sw, self.sh
+
+    def grab_pil(self) -> Image.Image:
+        return self.and_b.capture_pil_image()
+
+    def click(self, x: int, y: int, post_ms: int = 400) -> None:
+        self.and_b.tap(int(x), int(y))
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300) -> None:
+        self.and_b.swipe(int(x1), int(y1), int(x2), int(y2), int(dur_ms))
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350) -> None:
+        # Only the combos this file needs are supported on Android:
+        #   m   -> open the map (tapping the minimap centre)
+        #   esc -> gamepad B (back / close the panel)
+        combo = (combo or "").lower()
+        if combo == "m":
+            self.and_b.tap(*self.MINIMAP_CENTER)
+        elif combo in ("esc", "escape"):
+            self.and_b.pad_btn("b", hold_ms)
+        else:
+            raise NotImplementedError(f"android_scrcpy backend does not support key combo {combo!r}")
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280) -> None:
+        # No mouse wheel on a touch device: emulate a scroll with a vertical swipe.
+        dy = -140 if delta > 0 else 140
+        for _ in range(max(1, repeats)):
+            self.and_b.swipe(int(x), int(y - dy // 2), int(x), int(y + dy // 2), 320)
+            time.sleep(gap_ms / 1000.0)
+        if post_ms > 0:
+            time.sleep(post_ms / 1000.0)
+
+    def open_map(self) -> None:
+        self.and_b.tap(*self.MINIMAP_CENTER)
+        time.sleep(0.95)
+
+    def close(self) -> None:
+        try:
+            self.and_b.pad_reset()
+        except Exception:
+            pass
+
+
+def make_backend(name: str = "win32", and_b=None) -> TeleportBackend:
+    """Factory: build the capture/input adapter for the requested backend."""
+    key = (name or "win32").strip().lower()
+    if key == "win32":
+        return Win32TeleportBackend()
+    if key == "android_scrcpy":
+        return AndroidTeleportBackend(and_b)
+    raise ValueError(f"unknown teleport backend: {name!r}")
 
 # Common planet aliases -> canonical substrings seen in Star Rail Map ("星轨航图")
 PLANET_ALIASES: dict[str, list[str]] = {
@@ -88,12 +310,6 @@ PLANET_ALIASES: dict[str, list[str]] = {
     "星穹列车": ["星穹列车", "观景车厢", "派对车厢"],
     "列车": ["星穹列车"],
 }
-
-from ui_coords import (  # noqa: E402
-    has_ordinal_conflict as _has_ordinal_conflict,
-    norm_text,
-    text_match_score,
-)
 
 
 def planet_keywords(planet: str) -> list[str]:
@@ -127,19 +343,38 @@ def cache_key(planet: str | None, submap: str | None, anchor: str) -> str:
 
 
 class TeleportRunner:
-    """Universal OCR + visual-anchor verified map teleporter."""
+    """Universal OCR + visual-anchor verified map teleporter.
 
-    def __init__(self, verbose: bool = False, offline_bgr: np.ndarray | None = None):
+    The backend (screen capture + input) is pluggable via `backend=`:
+      * ``win32``          - default, unchanged historical behaviour.
+      * ``android_scrcpy`` - virtual display capture + adb/UHID input.
+    """
+
+    def __init__(
+        self,
+        verbose: bool = False,
+        offline_bgr: np.ndarray | None = None,
+        backend: str = "win32",
+        io: TeleportBackend | None = None,
+    ):
         self.verbose = verbose
         self.offline_bgr = offline_bgr
+        self.backend_name = backend
         if offline_bgr is not None:
+            # Offline replay mode: no input at all, only the canned frame.
+            self.io = None
             self.grabber = None
             self.sh, self.sw = offline_bgr.shape[:2]
         else:
-            self.grabber = FastScreenGrabber()
-            self.sw, self.sh = self.grabber.w, self.grabber.h
-        self.sx = self.sw / 2560.0
-        self.sy = self.sh / 1440.0
+            self.io = io if io is not None else make_backend(backend)
+            self.sw, self.sh = self.io.screen_size()
+            self.grabber = getattr(self.io, "grabber", None)
+        self.sx = self.sw / float(REFERENCE_W)
+        self.sy = self.sh / float(REFERENCE_H)
+        # OCR tuning: the Android virtual display is half the reference resolution,
+        # so glyphs are smaller -> up-sample before OCR and relax the conf floor.
+        self.ocr_zoom = 2.0 if self.sx < 0.75 else 1.0
+        self.ocr_min_conf = 0.30 if self.ocr_zoom != 1.0 else 0.40
         self.logs: list[str] = []
         self._anchor_tpl: np.ndarray | None = None
         if os.path.exists(ANCHOR_TPL_PATH):
@@ -171,7 +406,12 @@ class TeleportRunner:
         return out_path
 
     def close(self):
-        if self.grabber:
+        if self.io is not None:
+            # The backend owns its own grabber (win32) - do not close it twice.
+            self.io.close()
+            self.io = None
+            self.grabber = None
+        elif self.grabber:
             self.grabber.close()
             self.grabber = None
 
@@ -202,24 +442,27 @@ class TeleportRunner:
     # --- Safe Capture & Input Wrappers ---
 
     def ensure_safe(self):
-        nav_ctrl.ensure_can_control()
+        if self.io is not None:
+            self.io.ensure_safe()
 
     def grab_bgr(self) -> np.ndarray:
         if self.offline_bgr is not None:
             return self.offline_bgr.copy()
-        if not is_hsr_foreground():
-            raise nav_ctrl.NavError(f"ERR:NOT_FOREGROUND:{get_foreground_title()}")
-        return self.grabber.grab()
+        if self.io is None:
+            raise RuntimeError("ERR:NO_BACKEND")
+        pil = self.io.grab_pil()
+        return cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
 
     def grab_pil(self) -> Image.Image:
-        bgr = self.grab_bgr()
-        return Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        if self.offline_bgr is not None:
+            return Image.fromarray(cv2.cvtColor(self.offline_bgr.copy(), cv2.COLOR_BGR2RGB))
+        if self.io is None:
+            raise RuntimeError("ERR:NO_BACKEND")
+        return self.io.grab_pil()
 
     def key(self, combo: str, hold_ms: int = 80, post_ms: int = 350):
         self.ensure_safe()
-        nav_ctrl.key_hold(combo, hold_ms)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.key(combo, hold_ms=hold_ms, post_ms=post_ms)
 
     def _to_screen(self, x: int, y: int) -> tuple[int, int]:
         ox = self.grabber.x if self.grabber is not None else 0
@@ -228,30 +471,15 @@ class TeleportRunner:
 
     def click(self, x: int, y: int, post_ms: int = 400):
         self.ensure_safe()
-        sx, sy = self._to_screen(x, y)
-        nav_ctrl.click_at(sx, sy, btn="left", hold_ms=65, ref_coords=False)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.click(int(x), int(y), post_ms=post_ms)
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, dur_ms: int = 320, post_ms: int = 300):
         self.ensure_safe()
-        sx1, sy1 = self._to_screen(x1, y1)
-        sx2, sy2 = self._to_screen(x2, y2)
-        nav_ctrl.drag_mouse(sx1, sy1, sx2, sy2, dur_ms=dur_ms, ref_coords=False)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.drag(int(x1), int(y1), int(x2), int(y2), dur_ms=dur_ms, post_ms=post_ms)
 
     def scroll_at(self, x: int, y: int, delta: int, repeats: int = 1, gap_ms: int = 70, post_ms: int = 280):
         self.ensure_safe()
-        sx, sy = self._to_screen(x, y)
-        nav_ctrl.move_to(sx, sy, ref_coords=False)
-        time.sleep(0.05)
-        for _ in range(max(1, repeats)):
-            self.ensure_safe()
-            nav_ctrl.scroll_wheel(int(delta))
-            time.sleep(gap_ms / 1000.0)
-        if post_ms > 0:
-            time.sleep(post_ms / 1000.0)
+        self.io.scroll_at(int(x), int(y), int(delta), repeats=repeats, gap_ms=gap_ms, post_ms=post_ms)
 
     # --- OCR Primitives ---
 
@@ -260,9 +488,18 @@ class TeleportRunner:
         im: Image.Image,
         region: tuple[int, int, int, int] | None = None,
         scale: float = 1.0,
-        min_conf: float = 0.40,
+        min_conf: float | None = None,
     ) -> list[dict[str, Any]]:
-        """Run RapidOCR on region (native px) and return list of {text, cx, cy, x1, y1, x2, y2, conf}."""
+        """Run RapidOCR on region (native px) and return list of {text, cx, cy, x1, y1, x2, y2, conf}.
+
+        The Android virtual display is 1280x720, i.e. half the 2560x1440 reference
+        resolution, so glyphs are ~2x smaller there.  `ocr_zoom` up-samples the crop
+        before OCR to recover the recognition quality, and `ocr_min_conf` relaxes the
+        confidence floor accordingly (the coordinates are always mapped back to
+        native pixels, so callers are unaffected).
+        """
+        if min_conf is None:
+            min_conf = self.ocr_min_conf
         ox, oy = 0, 0
         src = im
         if region is not None:
@@ -274,9 +511,10 @@ class TeleportRunner:
             src = im.crop((x1, y1, x2, y2))
 
         w, h = src.size
-        if scale != 1.0:
-            nw = max(32, int(round(w * scale)))
-            nh = max(32, int(round(h * scale)))
+        eff_scale = scale * self.ocr_zoom
+        if eff_scale != 1.0:
+            nw = max(32, int(round(w * eff_scale)))
+            nh = max(32, int(round(h * eff_scale)))
             arr = np.array(src.resize((nw, nh), Image.BILINEAR))
             sx, sy = w / float(nw), h / float(nh)
         else:
@@ -573,6 +811,35 @@ class TeleportRunner:
                         floors.append(it)
         floors.sort(key=lambda x: (x["cy"], x["cx"]))
         return floors
+
+    def detect_current_floor(self, im: Image.Image, floors: list[dict[str, Any]] | None = None) -> str:
+        """Return the floor button that is currently highlighted (e.g. ``"-1层"``).
+
+        In the HSR map the selected floor is drawn on a bright filled plate, so the
+        label region around it is markedly brighter than the unselected ones.
+        """
+        if floors is None:
+            floors = self.detect_floors(im)
+        if not floors:
+            return ""
+        arr = np.array(im.convert("L"))
+        best_name = ""
+        best_lum = -1.0
+        for f in floors:
+            cx, cy = int(f["cx"]), int(f["cy"])
+            half_w = max(10, int(round(26 * self.sx)))
+            half_h = max(8, int(round(16 * self.sy)))
+            x1 = max(0, cx - half_w)
+            x2 = min(arr.shape[1], cx + half_w)
+            y1 = max(0, cy - half_h)
+            y2 = min(arr.shape[0], cy + half_h)
+            if x2 <= x1 or y2 <= y1:
+                continue
+            lum = float(arr[y1:y2, x1:x2].mean())
+            if lum > best_lum:
+                best_lum = lum
+                best_name = str(f["text"]).strip()
+        return best_name
 
     def select_floor(self, floor_name: str, floors: list[dict[str, Any]] | None = None) -> bool:
         if floors is None:
@@ -1043,6 +1310,128 @@ class TeleportRunner:
             "anchors": results,
         }
 
+    def teleport_to_nearest_anchor(
+        self,
+        floor: str | None = None,
+        timeout_s: float = 40.0,
+    ) -> dict[str, Any]:
+        """Teleport to the nearest realm anchor (界域锚点) on the current map.
+
+        Used as the stuck-recovery escape hatch: when the character is wedged in a
+        wall on a multi-floor map (e.g. Amphoreus), hopping back to the closest
+        anchor puts us on solid ground with a fresh route to plan.
+
+        Returns a dict with ``ok``, ``anchor`` (the anchor name) and ``floor``.
+        """
+        t_start = time.time()
+        result: dict[str, Any] = {"ok": False, "anchor": None, "floor": floor or ""}
+
+        hdr = self.ensure_map_open()
+        result["submap"] = hdr.get("submap_guess") or ""
+
+        # Optionally switch to a specific floor first.
+        if floor:
+            floors = self.detect_floors(self.grab_pil())
+            if floors and self.select_floor(floor, floors):
+                result["floor"] = floor
+                time.sleep(0.6)
+
+        # Find the anchors visible in the current viewport and pick the closest one
+        # to the player marker (the player is drawn on the map as a blue arrow).
+        bgr = self.grab_bgr()
+        cands = self.detect_solid_white_anchors(bgr)
+        if not cands:
+            result["reason"] = "NO_ANCHOR_CANDIDATES"
+            return result
+
+        player_xy = self.detect_player_marker(bgr)
+        result["player_xy"] = list(player_xy) if player_xy else None
+        result["candidates_found"] = len(cands)
+
+        # The player arrow is blue and can be mistaken for a blue anchor icon;
+        # drop any candidate that sits on the player marker.
+        if player_xy:
+            px, py = player_xy
+            cands = [
+                c for c in cands
+                if math.hypot(c["x"] - px, c["y"] - py) > max(18.0, 12.0 * self.sx)
+            ]
+        result["anchor_candidates"] = len(cands)
+        if not cands:
+            result["reason"] = "NO_ANCHOR_CANDIDATES"
+            return result
+
+        # Prefer anchors whose right-hand panel reports 界域锚点 (realm anchor).
+        ranked = sorted(
+            cands,
+            key=lambda c: (math.hypot(c["x"] - player_xy[0], c["y"] - player_xy[1]) if player_xy else 0.0),
+        )
+
+        best = None
+        for cand in ranked[:6]:
+            if time.time() - t_start > timeout_s:
+                break
+            insp = self.click_and_inspect_candidate(cand["x"], cand["y"], target_anchor=None)
+            panel = insp["panel"]
+            if panel.get("teleport_btn") is None:
+                continue
+            name = next(
+                (t for t in panel["titles"] if t and "界域锚点" not in t and "探索进度" not in t),
+                panel["titles"][0] if panel["titles"] else "",
+            )
+            if panel.get("is_anchor") or not best:
+                best = {"name": name, "cand": cand, "panel": panel}
+            if panel.get("is_anchor"):
+                break
+        if best is None:
+            result["reason"] = "NO_ANCHOR_WITH_TELEPORT_BUTTON"
+            return result
+
+        result["anchor"] = best["name"]
+        tp_btn = best["panel"]["teleport_btn"]
+        tp_x = tp_btn["cx"] if tp_btn else self.px(2200)
+        tp_y = tp_btn["cy"] if tp_btn else self.py(1295)
+        self.log(f"Teleporting to nearest anchor '{best['name']}' via 传送 at ({tp_x}, {tp_y})")
+        self.click(tp_x, tp_y, post_ms=700)
+        landing = self.wait_for_overworld_landing(timeout_s=16.0)
+        result["ok"] = bool(landing.get("landed"))
+        result["landing"] = landing
+        result["elapsed_s"] = round(time.time() - t_start, 2)
+        if not result["ok"]:
+            result["reason"] = "LANDING_NOT_CONFIRMED"
+        return result
+
+    def detect_player_marker(self, bgr: np.ndarray) -> tuple[float, float] | None:
+        """Locate the blue player arrow on the big map, if visible.
+
+        Returns (x, y) in native pixels or None.  Used to rank anchors by distance.
+        """
+        x1, y1, x2, y2 = self.box(180, 130, 1860, 1225)
+        canvas = bgr[y1:y2, x1:x2]
+        if canvas.size == 0:
+            return None
+        hsv = cv2.cvtColor(canvas, cv2.COLOR_BGR2HSV)
+        h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        # The player arrow is a saturated blue/cyan glyph (H ~ 95-115 in OpenCV).
+        mask = ((h >= 88) & (h <= 122) & (s >= 90) & (v >= 120)).astype(np.uint8)
+        num, labels, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        best = None
+        for i in range(1, num):
+            area = int(stats[i, cv2.CC_STAT_AREA])
+            bw = int(stats[i, cv2.CC_STAT_WIDTH])
+            bh = int(stats[i, cv2.CC_STAT_HEIGHT])
+            if area < 12 or area > 900:
+                continue
+            if bw > 60 or bh > 60:
+                continue
+            cx = x1 + int(round(centroids[i][0]))
+            cy = y1 + int(round(centroids[i][1]))
+            # Prefer the most compact blob.
+            score = area - 2 * (bw + bh)
+            if best is None or score > best[0]:
+                best = (score, cx, cy)
+        return (best[1], best[2]) if best else None
+
     def teleport(
         self,
         anchor: str,
@@ -1162,6 +1551,30 @@ class TeleportRunner:
         }
 
 
+def teleport_to_nearest_anchor(
+    backend: str = "win32",
+    floor: str | None = None,
+    and_b=None,
+    timeout_s: float = 40.0,
+) -> dict[str, Any]:
+    """Programmatic entry point: teleport to the nearest realm anchor.
+
+    Args:
+        backend:  ``"win32"`` (default) or ``"android_scrcpy"``.
+        floor:    optional floor button text to switch to first (e.g. ``"-1层"``).
+        and_b:    injected ``backends.android_scrcpy`` module (optional, for tests).
+        timeout_s: max seconds spent hunting for the anchor.
+
+    Returns:
+        ``{"ok": bool, "anchor": str|None, "floor": str, "landing": {...}}``
+    """
+    try:
+        with TeleportRunner(backend=backend, io=make_backend(backend, and_b) if backend == "android_scrcpy" else None) as runner:
+            return runner.teleport_to_nearest_anchor(floor=floor, timeout_s=timeout_s)
+    except Exception as exc:
+        return {"ok": False, "anchor": None, "floor": floor or "", "reason": f"EXC:{exc}"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Universal OCR + vision-verified map teleporter for HSR.")
     ap.add_argument("--planet", "-p", type=str, default=None, help="Target planet (e.g. 二相乐园, 匹诺康尼, 仙舟「罗浮」)")
@@ -1172,12 +1585,15 @@ def main() -> int:
     ap.add_argument("--no-cache", action="store_true", help="Ignore local teleport_cache.json hints")
     ap.add_argument("--timeout", type=float, default=55.0, help="Max total search seconds before failing fast (default: 55)")
     ap.add_argument("--list-anchors", action="store_true", help="Scan & print visible Space Anchors on current map")
+    ap.add_argument("--nearest-anchor", action="store_true", help="Teleport to the nearest realm anchor on the current map")
+    ap.add_argument("--backend", type=str, default="win32", choices=["win32", "android_scrcpy"],
+                    help="Capture/input backend (default: win32)")
     ap.add_argument("--offline-image", type=str, default=None, help="Run offline anchor/header/floor detection on a screenshot (canary test)")
     ap.add_argument("--verbose", "-v", action="store_true", help="Print detailed progress logs to stderr")
     args = ap.parse_args()
 
-    if not args.list_anchors and not args.anchor and not args.offline_image:
-        ap.error("Either --anchor, --list-anchors, or --offline-image is required.")
+    if not args.list_anchors and not args.anchor and not args.offline_image and not args.nearest_anchor:
+        ap.error("Either --anchor, --list-anchors, --nearest-anchor, or --offline-image is required.")
 
     try:
         if args.offline_image:
@@ -1200,10 +1616,13 @@ def main() -> int:
                     "floors": [f["text"] for f in floors],
                     "candidates_count": len(cands),
                     "candidates": cands[:15],
+                    "player_marker": runner.detect_player_marker(bgr),
                     "debug_overlay": dbg,
                 }
+        elif args.nearest_anchor:
+            res = teleport_to_nearest_anchor(backend=args.backend, floor=args.floor)
         else:
-            with TeleportRunner(verbose=args.verbose) as runner:
+            with TeleportRunner(verbose=args.verbose, backend=args.backend) as runner:
                 if args.list_anchors:
                     res = runner.list_visible_anchors()
                 else:

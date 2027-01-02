@@ -62,14 +62,33 @@ MM_INNER_RADIUS = 74
 DEFAULT_PX_PER_SEC = 18.0
 
 
+def minimap_roi(im: Image.Image) -> tuple[int, int, int, int]:
+    """Return the minimap ROI (x1, y1, x2, y2) in screen pixels for the active backend.
+
+    Uses `observe._scaled_roi` so the Android gamepad layout (14,22,174,182) and the
+    PC 1440p layout (28,42,348,362) resolve correctly. Callers that map raw screen
+    pixels into the planner's normalized 200x200 space MUST use this same ROI,
+    otherwise the goal is off by the crop offset.
+    """
+    return obs_mod._scaled_roi(im, "minimap_box", (28, 42, 348, 362))
+
+
+def screen_px_to_normalized(
+    px: float,
+    py: float,
+    roi: tuple[int, int, int, int],
+    size: int = MM_SIZE,
+) -> tuple[float, float]:
+    """Map a raw screen pixel inside the minimap ROI into normalized 200x200 space."""
+    x1, y1, x2, y2 = roi
+    w = max(1, x2 - x1)
+    h = max(1, y2 - y1)
+    return ((px - x1) * size / w, (py - y1) * size / h)
+
+
 def crop_minimap_rgb(im: Image.Image) -> np.ndarray:
     """Crop the standard HSR top-left minimap square and resize to MM_SIZE x MM_SIZE RGB."""
-    w, h = im.size
-    # Exact same box as nav_ctrl.py: (28..348, 42..362) at 2560x1440 -> center (188, 202)
-    x1 = int(round(28 * w / 2560.0))
-    y1 = int(round(42 * h / 1440.0))
-    x2 = int(round(348 * w / 2560.0))
-    y2 = int(round(362 * h / 1440.0))
+    x1, y1, x2, y2 = minimap_roi(im)
     crop = im.crop((x1, y1, x2, y2)).resize((MM_SIZE, MM_SIZE), Image.BILINEAR)
     return np.array(crop.convert("RGB"))
 
@@ -827,7 +846,18 @@ def plan_from_pil(
     prefer_gold: bool = False,
     px_per_sec: float = DEFAULT_PX_PER_SEC,
     render_diag: bool = True,
+    snap_radius: int = 16,
 ) -> tuple[dict, Image.Image | None]:
+    """Plan a route on the minimap.
+
+    Args:
+        target:      explicit goal in the normalized 200x200 minimap space.
+        snap_radius: how far (in normalized px) a goal that sits outside the
+                     walkable region may be snapped onto the nearest walkable
+                     pixel.  Quest markers are frequently clamped to the minimap
+                     rim (i.e. outside the walkable polygon), so a generous radius
+                     is needed to get a usable route at all.
+    """
     t0 = time.perf_counter()
     im_rgb = im.convert("RGB")
     heading_deg, heading_iou = obs_mod.detect_minimap_heading(im_rgb)
@@ -845,7 +875,7 @@ def plan_from_pil(
     if not seg_info.get("has_geometry", True):
         goal_source = "NO_MINIMAP_GEOMETRY"
     elif target is not None:
-        chosen_goal = snap_to_walkable(target, walkable, dist_map)
+        chosen_goal = snap_to_walkable(target, walkable, dist_map, max_radius=snap_radius)
         goal_source = "explicit_target"
     elif prefer_gold:
         if same_floor_markers:
