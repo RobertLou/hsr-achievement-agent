@@ -865,10 +865,30 @@ def angle_diff_cw(current_deg: float, target_deg: float) -> float:
     return (target_deg - current_deg + 540.0) % 360.0 - 180.0
 
 
+def _stable_camera_read(grabber, tries: int = 3, tol_deg: float = 15.0) -> tuple:
+    """Read the camera view cone until 2 consecutive frames agree within `tol_deg`.
+
+    A single-frame read can jump when the cone is occluded mid-turn (e.g.
+    182→31→184), making closed-loop steering circle forever; a frame is only
+    trusted when the next frame confirms it.  Returns (camera_deg, snr).
+    """
+
+    def _once() -> tuple:
+        bgr = grabber.grab()
+        im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        return obs_mod.detect_minimap_camera(im)
+
+    try:
+        return obs_mod.stable_minimap_camera(_once, tries=tries, tol_deg=tol_deg)
+    except Exception:
+        return -1.0, 0.0
+
+
 def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3) -> dict:
     """Closed-loop turn to an exact compass heading.
     Prefers the minimap's 90-deg camera view cone (instantaneous on mouse turn, no W-tap needed,
     immune to wall/railing collisions and anchor icon overlap); falls back to player chevron if cone SNR is low.
+    Camera bearing is only trusted when two consecutive frames agree (see `_stable_camera_read`).
     """
     ensure_can_control()
     px_per_deg, turn_step_px = load_calibration()
@@ -884,10 +904,13 @@ def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3)
             bgr = grabber.grab()
             im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
             deg, iou = obs_mod.detect_minimap_heading(im)
-            cam_deg, cam_snr = obs_mod.detect_minimap_camera(im) if iou >= 0.45 else (-1.0, 0.0)
+            if iou >= 0.45:
+                cam_deg, cam_snr = _stable_camera_read(grabber)
+            else:
+                cam_deg, cam_snr = -1.0, 0.0
             last_deg, last_iou, last_cam, last_snr = deg, iou, cam_deg, cam_snr
             if deg < 0 or iou < 0.45:
-                return {"ok": False, "reason": "MINIMAP_ARROW_NOT_VISIBLE", "heading_deg": deg, "iou": iou}
+                return {"ok": False, "reason": "MINIMAP_ARROW_NOT_VISIBLE", "heading_deg": deg, "iou": iou, "src": "none"}
             use_cam = (cam_deg >= 0 and cam_snr >= 4.0)
             mode = "camera" if use_cam else "chevron"
             cur_deg = cam_deg if use_cam else deg
@@ -896,6 +919,7 @@ def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3)
                 return {
                     "ok": True,
                     "mode": mode,
+                    "src": mode,
                     "camera_deg": cam_deg,
                     "camera_snr": cam_snr,
                     "heading_deg": deg,
@@ -918,7 +942,10 @@ def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3)
         bgr = grabber.grab()
         im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         last_deg, last_iou = obs_mod.detect_minimap_heading(im)
-        last_cam, last_snr = obs_mod.detect_minimap_camera(im) if last_iou >= 0.45 else (-1.0, 0.0)
+        if last_iou >= 0.45:
+            last_cam, last_snr = _stable_camera_read(grabber)
+        else:
+            last_cam, last_snr = -1.0, 0.0
         use_cam = (last_cam >= 0 and last_snr >= 4.0)
         mode = "camera" if use_cam else "chevron"
         cur_deg = last_cam if use_cam else last_deg
@@ -926,6 +953,7 @@ def turn_to_heading(target_deg: float, tol_deg: float = 8.0, max_iters: int = 3)
         return {
             "ok": abs(diff) <= tol_deg * 1.5,
             "mode": mode,
+            "src": mode,
             "camera_deg": last_cam,
             "camera_snr": last_snr,
             "heading_deg": last_deg,
